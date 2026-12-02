@@ -1,0 +1,872 @@
+{
+"minimum-rounds-to-complete-all-tasks": {
+"questionFrontendId": "2244",
+"title": "Minimum Rounds to Complete All Tasks",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"minimum-number-of-steps-to-make-two-strings-anagram": {
+"questionFrontendId": "1347",
+"title": "Minimum Number of Steps to Make Two Strings Anagram",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"minimum-cost-for-tickets": {
+"questionFrontendId": "983",
+"title": "Minimum Cost For Tickets",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"average-waiting-time": {
+"questionFrontendId": "1701",
+"title": "Average Waiting Time",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"time-needed-to-buy-tickets": {
+"questionFrontendId": "2073",
+"title": "Time Needed to Buy Tickets",
+"isPaidOnly": false,
+"difficulty": "Easy"
+},
+"walking-robot-simulation": {
+"questionFrontendId": "874",
+"title": "Walking Robot Simulation",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"largest-values-from-labels": {
+"questionFrontendId": "1090",
+"title": "Largest Values From Labels",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"maximum-units-on-a-truck": {
+"questionFrontendId": "1710",
+"title": "Maximum Units on a Truck",
+"isPaidOnly": false,
+"difficulty": "Easy"
+},
+"mice-and-cheese": {
+"questionFrontendId": "2611",
+"title": "Mice and Cheese",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"largest-number": {
+"questionFrontendId": "179",
+"title": "Largest Number",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"two-city-scheduling": {
+"questionFrontendId": "1029",
+"title": "Two City Scheduling",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"minimum-initial-energy-to-finish-tasks": {
+"questionFrontendId": "1665",
+"title": "Minimum Initial Energy to Finish Tasks",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"maximum-points-you-can-obtain-from-cards": {
+"questionFrontendId": "1423",
+"title": "Maximum Points You Can Obtain from Cards",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"minimum-penalty-for-a-shop": {
+"questionFrontendId": "2483",
+"title": "Minimum Penalty for a Shop",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"subarray-sum-equals-k": {
+"questionFrontendId": "560",
+"title": "Subarray Sum Equals K",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"subarray-sums-divisible-by-k": {
+"questionFrontendId": "974",
+"title": "Subarray Sums Divisible by K",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"contiguous-array": {
+"questionFrontendId": "525",
+"title": "Contiguous Array",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"maximum-sum-of-two-non-overlapping-subarrays": {
+"questionFrontendId": "1031",
+"title": "Maximum Sum of Two Non-Overlapping Subarrays",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"maximum-value-of-an-ordered-triplet-ii": {
+"questionFrontendId": "2874",
+"title": "Maximum Value of an Ordered Triplet II",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"trapping-rain-water": {
+"questionFrontendId": "42",
+"title": "Trapping Rain Water",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"maximum-subarray": {
+"questionFrontendId": "53",
+"title": "Maximum Subarray",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"maximum-subarray-sum-with-one-deletion": {
+"questionFrontendId": "1186",
+"title": "Maximum Subarray Sum with One Deletion",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"maximum-sum-circular-subarray": {
+"questionFrontendId": "918",
+"title": "Maximum Sum Circular Subarray",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"max-consecutive-ones-iii": {
+"questionFrontendId": "1004",
+"title": "Max Consecutive Ones III",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"longest-repeating-character-replacement": {
+"questionFrontendId": "424",
+"title": "Longest Repeating Character Replacement",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"subarrays-with-k-different-integers": {
+"questionFrontendId": "992",
+"title": "Subarrays with K Different Integers",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"assign-cookies": {
+"questionFrontendId": "455",
+"title": "Assign Cookies",
+"isPaidOnly": false,
+"difficulty": "Easy"
+},
+"boats-to-save-people": {
+"questionFrontendId": "881",
+"title": "Boats to Save People",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"maximum-matching-of-players-with-trainers": {
+"questionFrontendId": "2410",
+"title": "Maximum Matching of Players With Trainers",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"koko-eating-bananas": {
+"questionFrontendId": "875",
+"title": "Koko Eating Bananas",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"capacity-to-ship-packages-within-d-days": {
+"questionFrontendId": "1011",
+"title": "Capacity To Ship Packages Within D Days",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"magnetic-force-between-two-balls": {
+"questionFrontendId": "1552",
+"title": "Magnetic Force Between Two Balls",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"minimum-number-of-refueling-stops": {
+"questionFrontendId": "871",
+"title": "Minimum Number of Refueling Stops",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"furthest-building-you-can-reach": {
+"questionFrontendId": "1642",
+"title": "Furthest Building You Can Reach",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"course-schedule-iii": {
+"questionFrontendId": "630",
+"title": "Course Schedule III",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"maximum-number-of-events-that-can-be-attended": {
+"questionFrontendId": "1353",
+"title": "Maximum Number of Events That Can Be Attended",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"divide-intervals-into-minimum-number-of-groups": {
+"questionFrontendId": "2406",
+"title": "Divide Intervals Into Minimum Number of Groups",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"single-threaded-cpu": {
+"questionFrontendId": "1834",
+"title": "Single-Threaded CPU",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"merge-intervals": {
+"questionFrontendId": "56",
+"title": "Merge Intervals",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"non-overlapping-intervals": {
+"questionFrontendId": "435",
+"title": "Non-overlapping Intervals",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"minimum-number-of-arrows-to-burst-balloons": {
+"questionFrontendId": "452",
+"title": "Minimum Number of Arrows to Burst Balloons",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"sum-of-subarray-minimums": {
+"questionFrontendId": "907",
+"title": "Sum of Subarray Minimums",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"sum-of-subarray-ranges": {
+"questionFrontendId": "2104",
+"title": "Sum of Subarray Ranges",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"largest-rectangle-in-histogram": {
+"questionFrontendId": "84",
+"title": "Largest Rectangle in Histogram",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"sliding-window-maximum": {
+"questionFrontendId": "239",
+"title": "Sliding Window Maximum",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"jump-game-vi": {
+"questionFrontendId": "1696",
+"title": "Jump Game VI",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"maximum-or": {
+"questionFrontendId": "2680",
+"title": "Maximum OR",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"total-hamming-distance": {
+"questionFrontendId": "477",
+"title": "Total Hamming Distance",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"single-number": {
+"questionFrontendId": "136",
+"title": "Single Number",
+"isPaidOnly": false,
+"difficulty": "Easy"
+},
+"count-primes": {
+"questionFrontendId": "204",
+"title": "Count Primes",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"count-good-numbers": {
+"questionFrontendId": "1922",
+"title": "Count Good Numbers",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"number-of-subarrays-with-gcd-equal-to-k": {
+"questionFrontendId": "2447",
+"title": "Number of Subarrays With GCD Equal to K",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"subsets": {
+"questionFrontendId": "78",
+"title": "Subsets",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"permutations": {
+"questionFrontendId": "46",
+"title": "Permutations",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"next-permutation": {
+"questionFrontendId": "31",
+"title": "Next Permutation",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"solving-questions-with-brainpower": {
+"questionFrontendId": "2140",
+"title": "Solving Questions With Brainpower",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"house-robber": {
+"questionFrontendId": "198",
+"title": "House Robber",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"delete-and-earn": {
+"questionFrontendId": "740",
+"title": "Delete and Earn",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"climbing-stairs": {
+"questionFrontendId": "70",
+"title": "Climbing Stairs",
+"isPaidOnly": false,
+"difficulty": "Easy"
+},
+"decode-ways": {
+"questionFrontendId": "91",
+"title": "Decode Ways",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"domino-and-tromino-tiling": {
+"questionFrontendId": "790",
+"title": "Domino and Tromino Tiling",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"min-cost-climbing-stairs": {
+"questionFrontendId": "746",
+"title": "Min Cost Climbing Stairs",
+"isPaidOnly": false,
+"difficulty": "Easy"
+},
+"jump-game-vii": {
+"questionFrontendId": "1871",
+"title": "Jump Game VII",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"partition-equal-subset-sum": {
+"questionFrontendId": "416",
+"title": "Partition Equal Subset Sum",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"target-sum": {
+"questionFrontendId": "494",
+"title": "Target Sum",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"ones-and-zeroes": {
+"questionFrontendId": "474",
+"title": "Ones and Zeroes",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"coin-change": {
+"questionFrontendId": "322",
+"title": "Coin Change",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"coin-change-ii": {
+"questionFrontendId": "518",
+"title": "Coin Change II",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"perfect-squares": {
+"questionFrontendId": "279",
+"title": "Perfect Squares",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"length-of-the-longest-subsequence-that-sums-to-target": {
+"questionFrontendId": "2915",
+"title": "Length of the Longest Subsequence That Sums to Target",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"profitable-schemes": {
+"questionFrontendId": "879",
+"title": "Profitable Schemes",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"last-stone-weight-ii": {
+"questionFrontendId": "1049",
+"title": "Last Stone Weight II",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"visit-array-positions-to-maximize-score": {
+"questionFrontendId": "2786",
+"title": "Visit Array Positions to Maximize Score",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"dice-roll-simulation": {
+"questionFrontendId": "1223",
+"title": "Dice Roll Simulation",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"count-vowels-permutation": {
+"questionFrontendId": "1220",
+"title": "Count Vowels Permutation",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"knight-dialer": {
+"questionFrontendId": "935",
+"title": "Knight Dialer",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"student-attendance-record-ii": {
+"questionFrontendId": "552",
+"title": "Student Attendance Record II",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"n-th-tribonacci-number": {
+"questionFrontendId": "1137",
+"title": "N-th Tribonacci Number",
+"isPaidOnly": false,
+"difficulty": "Easy"
+},
+"fibonacci-number": {
+"questionFrontendId": "509",
+"title": "Fibonacci Number",
+"isPaidOnly": false,
+"difficulty": "Easy"
+},
+"minimum-path-sum": {
+"questionFrontendId": "64",
+"title": "Minimum Path Sum",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"unique-paths-ii": {
+"questionFrontendId": "63",
+"title": "Unique Paths II",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"cherry-pickup": {
+"questionFrontendId": "741",
+"title": "Cherry Pickup",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"maximum-non-negative-product-in-a-matrix": {
+"questionFrontendId": "1594",
+"title": "Maximum Non Negative Product in a Matrix",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"best-time-to-buy-and-sell-stock-with-cooldown": {
+"questionFrontendId": "309",
+"title": "Best Time to Buy and Sell Stock with Cooldown",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"best-time-to-buy-and-sell-stock-with-transaction-fee": {
+"questionFrontendId": "714",
+"title": "Best Time to Buy and Sell Stock with Transaction Fee",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"best-time-to-buy-and-sell-stock-iv": {
+"questionFrontendId": "188",
+"title": "Best Time to Buy and Sell Stock IV",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"longest-increasing-subsequence": {
+"questionFrontendId": "300",
+"title": "Longest Increasing Subsequence",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"russian-doll-envelopes": {
+"questionFrontendId": "354",
+"title": "Russian Doll Envelopes",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"minimum-number-of-removals-to-make-mountain-array": {
+"questionFrontendId": "1671",
+"title": "Minimum Number of Removals to Make Mountain Array",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"longest-common-subsequence": {
+"questionFrontendId": "1143",
+"title": "Longest Common Subsequence",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"edit-distance": {
+"questionFrontendId": "72",
+"title": "Edit Distance",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"minimum-insertion-steps-to-make-a-string-palindrome": {
+"questionFrontendId": "1312",
+"title": "Minimum Insertion Steps to Make a String Palindrome",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"longest-palindromic-subsequence": {
+"questionFrontendId": "516",
+"title": "Longest Palindromic Subsequence",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"minimum-difficulty-of-a-job-schedule": {
+"questionFrontendId": "1335",
+"title": "Minimum Difficulty of a Job Schedule",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"split-array-largest-sum": {
+"questionFrontendId": "410",
+"title": "Split Array Largest Sum",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"partition-array-for-maximum-sum": {
+"questionFrontendId": "1043",
+"title": "Partition Array for Maximum Sum",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"word-break": {
+"questionFrontendId": "139",
+"title": "Word Break",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"palindrome-partitioning-ii": {
+"questionFrontendId": "132",
+"title": "Palindrome Partitioning II",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"number-of-beautiful-partitions": {
+"questionFrontendId": "2478",
+"title": "Number of Beautiful Partitions",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"minimum-cost-to-cut-a-stick": {
+"questionFrontendId": "1547",
+"title": "Minimum Cost to Cut a Stick",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"burst-balloons": {
+"questionFrontendId": "312",
+"title": "Burst Balloons",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"minimum-score-triangulation-of-polygon": {
+"questionFrontendId": "1039",
+"title": "Minimum Score Triangulation of Polygon",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"k-inverse-pairs-array": {
+"questionFrontendId": "629",
+"title": "K Inverse Pairs Array",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"number-of-dice-rolls-with-target-sum": {
+"questionFrontendId": "1155",
+"title": "Number of Dice Rolls With Target Sum",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"house-robber-ii": {
+"questionFrontendId": "213",
+"title": "House Robber II",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"pizza-with-3n-slices": {
+"questionFrontendId": "1388",
+"title": "Pizza With 3n Slices",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"minimum-number-of-work-sessions-to-finish-the-tasks": {
+"questionFrontendId": "1986",
+"title": "Minimum Number of Work Sessions to Finish the Tasks",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"shortest-path-visiting-all-nodes": {
+"questionFrontendId": "847",
+"title": "Shortest Path Visiting All Nodes",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"numbers-at-most-n-given-digit-set": {
+"questionFrontendId": "902",
+"title": "Numbers At Most N Given Digit Set",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"count-special-integers": {
+"questionFrontendId": "2376",
+"title": "Count Special Integers",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"count-the-number-of-ideal-arrays": {
+"questionFrontendId": "2338",
+"title": "Count the Number of Ideal Arrays",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"largest-divisible-subset": {
+"questionFrontendId": "368",
+"title": "Largest Divisible Subset",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"rotting-oranges": {
+"questionFrontendId": "994",
+"title": "Rotting Oranges",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"number-of-islands": {
+"questionFrontendId": "200",
+"title": "Number of Islands",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"open-the-lock": {
+"questionFrontendId": "752",
+"title": "Open the Lock",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"integer-replacement": {
+"questionFrontendId": "397",
+"title": "Integer Replacement",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"network-delay-time": {
+"questionFrontendId": "743",
+"title": "Network Delay Time",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"cheapest-flights-within-k-stops": {
+"questionFrontendId": "787",
+"title": "Cheapest Flights Within K Stops",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"path-with-minimum-effort": {
+"questionFrontendId": "1631",
+"title": "Path With Minimum Effort",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"minimum-cost-to-reach-destination-in-time": {
+"questionFrontendId": "1928",
+"title": "Minimum Cost to Reach Destination in Time",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"course-schedule": {
+"questionFrontendId": "207",
+"title": "Course Schedule",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"course-schedule-ii": {
+"questionFrontendId": "210",
+"title": "Course Schedule II",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"longest-increasing-path-in-a-matrix": {
+"questionFrontendId": "329",
+"title": "Longest Increasing Path in a Matrix",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"largest-color-value-in-a-directed-graph": {
+"questionFrontendId": "1857",
+"title": "Largest Color Value in a Directed Graph",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"min-cost-to-connect-all-points": {
+"questionFrontendId": "1584",
+"title": "Min Cost to Connect All Points",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"lexicographically-smallest-equivalent-string": {
+"questionFrontendId": "1061",
+"title": "Lexicographically Smallest Equivalent String",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"redundant-connection": {
+"questionFrontendId": "684",
+"title": "Redundant Connection",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"house-robber-iii": {
+"questionFrontendId": "337",
+"title": "House Robber III",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"diameter-of-binary-tree": {
+"questionFrontendId": "543",
+"title": "Diameter of Binary Tree",
+"isPaidOnly": false,
+"difficulty": "Easy"
+},
+"longest-path-with-different-adjacent-characters": {
+"questionFrontendId": "2246",
+"title": "Longest Path With Different Adjacent Characters",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"sum-of-distances-in-tree": {
+"questionFrontendId": "834",
+"title": "Sum of Distances in Tree",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"minimum-edge-reversals-so-every-node-is-reachable": {
+"questionFrontendId": "2858",
+"title": "Minimum Edge Reversals So Every Node Is Reachable",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"count-number-of-possible-root-nodes": {
+"questionFrontendId": "2581",
+"title": "Count Number of Possible Root Nodes",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"lowest-common-ancestor-of-a-binary-tree": {
+"questionFrontendId": "236",
+"title": "Lowest Common Ancestor of a Binary Tree",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"kth-ancestor-of-a-tree-node": {
+"questionFrontendId": "1483",
+"title": "Kth Ancestor of a Tree Node",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"minimum-edge-weight-equilibrium-queries-in-a-tree": {
+"questionFrontendId": "2846",
+"title": "Minimum Edge Weight Equilibrium Queries in a Tree",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"range-sum-query-mutable": {
+"questionFrontendId": "307",
+"title": "Range Sum Query - Mutable",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"count-of-smaller-numbers-after-self": {
+"questionFrontendId": "315",
+"title": "Count of Smaller Numbers After Self",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"longest-increasing-subsequence-ii": {
+"questionFrontendId": "2407",
+"title": "Longest Increasing Subsequence II",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"maximum-xor-of-two-numbers-in-an-array": {
+"questionFrontendId": "421",
+"title": "Maximum XOR of Two Numbers in an Array",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"count-pairs-with-xor-in-a-range": {
+"questionFrontendId": "1803",
+"title": "Count Pairs With XOR in a Range",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"maximum-genetic-difference-query": {
+"questionFrontendId": "1938",
+"title": "Maximum Genetic Difference Query",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"predict-the-winner": {
+"questionFrontendId": "486",
+"title": "Predict the Winner",
+"isPaidOnly": false,
+"difficulty": "Medium"
+},
+"stone-game-iii": {
+"questionFrontendId": "1406",
+"title": "Stone Game III",
+"isPaidOnly": false,
+"difficulty": "Hard"
+},
+"stone-game-iv": {
+"questionFrontendId": "1510",
+"title": "Stone Game IV",
+"isPaidOnly": false,
+"difficulty": "Hard"
+}
+}
