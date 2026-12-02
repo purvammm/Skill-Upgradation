@@ -71,6 +71,33 @@ static int directionChanges(long[] pos, long F) {
     }
     return changes;
 }
+// Lift calls (Infosys 1 Nov 2026): the lift starts at floor S and serves calls in order; a
+// call to a closed floor (open == 0) is ignored and the lift stays put. Total floors travelled.
+static long liftTravel(int[][] calls, long S) {      // calls[i] = {floor, open}
+    long cur = S, total = 0;
+    for (int[] c : calls) if (c[1] == 1) { total += Math.abs(c[0] - cur); cur = c[0]; }
+    return total;
+}
+// Two coaches (Infosys 12 Nov 2026): groups board in queue order and are never split; a group
+// takes the older coach that has room. If neither has room and two are loading, the fuller one
+// leaves (the older one on a tie) and a fresh coach pulls in. Count the coaches used.
+static int coachesUsed(int[] q, long C) {            // q[i] <= C
+    long[] load = new long[2];                       // load[0] = older coach, load[1] = newer
+    int open = 0, used = 0;
+    for (int g : q) {
+        int at = -1;
+        for (int c = 0; c < open && at < 0; c++) if (load[c] + g <= C) at = c;
+        if (at >= 0) { load[at] += g; continue; }
+        if (open == 2) {
+            int leave = load[1] > load[0] ? 1 : 0;   // fuller leaves; tie: the older one
+            if (leave == 0) load[0] = load[1];       // the survivor becomes the older coach
+            open = 1;
+        }
+        load[open++] = g;
+        used++;
+    }
+    return used;
+}
 //@end
 
 //@tpl P02
@@ -82,6 +109,32 @@ static long minTravelCost(int[] tripDays, long fare, long pass) {
     long total = 0;
     for (int c : cnt.values()) total += Math.min(c * fare, pass);
     return total;
+}
+// Minimum rounds (LC 2244, Infosys offline Nov 2026): a round clears 2 or 3 tasks of the same
+// difficulty. A difficulty that appears once is impossible; otherwise ceil(count / 3) rounds.
+static int minRounds(int[] tasks) {
+    HashMap<Integer, Integer> cnt = new HashMap<>();
+    for (int t : tasks) cnt.merge(t, 1, Integer::sum);
+    int rounds = 0;
+    for (int c : cnt.values()) { if (c == 1) return -1; rounds += (c + 2) / 3; }
+    return rounds;
+}
+// Anagram repair (Infosys Aug 2026): make s an anagram of t (same length). Letters the two
+// already share cost nothing. Vowel <-> consonant costs 1; vowel -> other vowel or
+// consonant -> other consonant costs 2. Pair as many surplus/missing letters across kinds as possible.
+static long anagramRepair(String s, String t) {
+    int[] cs = new int[26], ct = new int[26];
+    for (char c : s.toCharArray()) cs[c - 'a']++;
+    for (char c : t.toCharArray()) ct[c - 'a']++;
+    long extraV = 0, extraC = 0, needV = 0, needC = 0;
+    for (int i = 0; i < 26; i++) {
+        boolean vowel = "aeiou".indexOf('a' + i) >= 0;
+        int d = cs[i] - ct[i];
+        if (d > 0) { if (vowel) extraV += d; else extraC += d; }
+        if (d < 0) { if (vowel) needV -= d; else needC -= d; }
+    }
+    long cross = Math.min(extraV, needC) + Math.min(extraC, needV);
+    return cross + 2 * (extraV + extraC - cross);
 }
 //@end
 
@@ -112,6 +165,26 @@ static long fastestHike(int[][] g, long M) {
     long hikers = 0;
     for (long[] p : a) { hikers += p[1]; if (hikers >= M) return p[0]; }
     return -1;
+}
+// Clothes on a rope (Infosys 29 Nov 2026): rope length L and K clips; n clothes side by side
+// need n + 1 clips. Hang as many as possible: the narrowest first.
+static int maxClothes(long[] w, long L, long K) {
+    long[] a = w.clone();
+    Arrays.sort(a);
+    long used = 0;
+    int n = 0;
+    for (long x : a) { if (used + x > L || n + 2 > K) break; used += x; n++; }
+    return n;
+}
+// RPG (Infosys repeat, 11 reports): beat monster i if experience >= power[i], then gain bonus[i]
+// (bonus >= 0); any order, the first loss ends the run. Fight in order of power.
+static int maxMonsters(long e, long[] power, long[] bonus) {
+    Integer[] id = new Integer[power.length];
+    for (int i = 0; i < id.length; i++) id[i] = i;
+    Arrays.sort(id, (x, y) -> Long.compare(power[x], power[y]));
+    int beaten = 0;
+    for (int i : id) { if (e < power[i]) break; e += bonus[i]; beaten++; }
+    return beaten;
 }
 //@end
 
@@ -174,6 +247,23 @@ static long maxEndsSum(long[] a, int K, int R) {
     }
     return best;
 }
+// Sandwiches (Infosys 29 Nov 2026): plain = 2 bread + 1 filling (profit X), club = 3 bread +
+// 2 filling (profit Y). Try every club count; the leftovers make plain sandwiches.
+static long maxSandwichProfit(long B, long F, long X, long Y) {
+    long best = 0;
+    for (long c = 0; 3 * c <= B && 2 * c <= F; c++)
+        best = Math.max(best, c * Y + Math.min((B - 3 * c) / 2, F - 2 * c) * X);
+    return best;
+}
+// Tables (Infosys 22 Nov 2026): C couples (never split), S singles, D seats per table.
+// Enough seats overall, and every couple needs 2 seats at one table.
+static long minTables(long C, long S, long D) {
+    if (C == 0 && S == 0) return 0;
+    if (C > 0 && D < 2) return -1;
+    long t = (2 * C + S + D - 1) / D;
+    if (C > 0) t = Math.max(t, (C + D / 2 - 1) / (D / 2));
+    return t;
+}
 //@end
 
 //@tpl P06
@@ -200,6 +290,13 @@ static int longestEqual01(int[] bits) {
         if (j != null) best = Math.max(best, i - j);
     }
     return best;
+}
+// Wine between houses (Infosys repeat): a[i] > 0 buys, a[i] < 0 sells, the total is 0, moving
+// one bottle to the next house costs 1. Each gap carries exactly the imbalance on its left.
+static long wineWork(long[] a) {
+    long balance = 0, work = 0;
+    for (int i = 0; i + 1 < a.length; i++) { balance += a[i]; work += Math.abs(balance); }
+    return work;
 }
 //@end
 
@@ -245,6 +342,21 @@ static long maxTriplet(long[] a) {                 // needs a.length >= 3
     }
     return best;
 }
+// Hedges (Infosys 29 Nov 2026): fence[i] == 1 means hedge i cannot be cut. After trimming,
+// neighbours may differ by at most S. The tallest allowed final height of hedge i is
+// min over j of h[j] + S * |i - j|: one pass from the left, one from the right.
+static long minTrim(long[] h, int[] fence, long S) {
+    int n = h.length;
+    long[] f = h.clone();
+    for (int i = 1; i < n; i++) f[i] = Math.min(f[i], f[i - 1] + S);
+    for (int i = n - 2; i >= 0; i--) f[i] = Math.min(f[i], f[i + 1] + S);
+    long cut = 0;
+    for (int i = 0; i < n; i++) {
+        if (f[i] < h[i] && fence[i] == 1) return -1;   // a fenced hedge would have to shrink
+        cut += h[i] - f[i];
+    }
+    return cut;
+}
 //@end
 
 //@tpl P08
@@ -262,6 +374,12 @@ static long maxSumOneFlip(long[] a) {
         long r = i + 1 < n ? Math.max(0, startAt[i + 1]) : 0;
         best = Math.max(best, l - a[i] + r);                               // flip a[i]
     }
+    return best;
+}
+// Plain Kadane (LC 53): best sum of a non-empty contiguous block.
+static long kadane(long[] a) {
+    long best = a[0], cur = a[0];
+    for (int i = 1; i < a.length; i++) { cur = Math.max(a[i], cur + a[i]); best = Math.max(best, cur); }
     return best;
 }
 //@end
@@ -292,6 +410,13 @@ static long atMostDistinct(int[] a, int K) {
     return total;
 }
 static long exactlyKDistinct(int[] a, int K) { return atMostDistinct(a, K) - atMostDistinct(a, K - 1); }
+// Andy's vacation (Infosys repeat): days 1..N, obligations on the given days (a day may repeat),
+// cancel at most K obligations: the longest window whose obligation count is <= K.
+static int vacation(int N, int[] days, long K) {
+    int[] cost = new int[N];
+    for (int d : days) cost[d - 1]++;
+    return longestAtMostK(cost, K);
+}
 //@end
 
 //@tpl P10
@@ -309,6 +434,23 @@ static int plantSeeds(long[] seeds, long[] pots) {
         // otherwise the smallest usable pot is already too big for x: skip x, keep the pot
     }
     return planted;
+}
+// Tandem vehicles (Infosys 29 Nov 2026): a licensed captain c and a supporter s with
+// 0 <= w[c] - w[s] <= D. Max vehicles. Sweep by weight (unlicensed first on ties); people
+// without a partner wait in a queue, lightest first; a licensed person takes the lightest
+// waiting person still within D, otherwise waits too.
+static int maxTandems(long[] w, int[] lic, long D) {
+    Integer[] id = new Integer[w.length];
+    for (int i = 0; i < id.length; i++) id[i] = i;
+    Arrays.sort(id, (x, y) -> w[x] != w[y] ? Long.compare(w[x], w[y]) : Integer.compare(lic[x], lic[y]));
+    ArrayDeque<Long> waiting = new ArrayDeque<>();
+    int pairs = 0;
+    for (int i : id) {
+        while (!waiting.isEmpty() && waiting.peekFirst() < w[i] - D) waiting.pollFirst();
+        if (lic[i] == 1 && !waiting.isEmpty()) { waiting.pollFirst(); pairs++; }
+        else waiting.addLast(w[i]);
+    }
+    return pairs;
 }
 //@end
 
@@ -349,6 +491,19 @@ static int upperBound(long[] a, long x) {               // first index with a[id
     while (lo < hi) { int mid = (lo + hi) >>> 1; if (a[mid] <= x) lo = mid + 1; else hi = mid; }
     return lo;
 }
+// Ship within D days (LC 1011): smallest capacity that ships the packages in order in D days.
+static long shipWithinDays(long[] w, int days) {
+    long lo = 0, hi = 0;
+    for (long x : w) { lo = Math.max(lo, x); hi += x; }
+    while (lo < hi) {
+        long cap = (lo + hi) / 2;
+        int need = 1;
+        long load = 0;
+        for (long x : w) { if (load + x > cap) { need++; load = 0; } load += x; }
+        if (need <= days) hi = cap; else lo = cap + 1;
+    }
+    return lo;
+}
 //@end
 
 //@tpl P12
@@ -366,6 +521,19 @@ static int minRefuelStops(long target, long fuel, long[][] st) {   // st[i] = {p
         stops++;
     }
     return stops;
+}
+// Reactor (Infosys 22/29 Nov 2026, heap reading): add strain a[i]; module i's stabiliser b[i]
+// becomes usable; while strain > T use the biggest unused stabiliser. Fewest uses, or -1.
+static int minStabilizers(long[] a, long[] b, long T) {
+    PriorityQueue<Long> ready = new PriorityQueue<>(Collections.reverseOrder());
+    long strain = 0;
+    int used = 0;
+    for (int i = 0; i < a.length; i++) {
+        strain += a[i];
+        ready.add(b[i]);
+        while (strain > T) { if (ready.isEmpty()) return -1; strain -= ready.poll(); used++; }
+    }
+    return used;
 }
 //@end
 
@@ -556,6 +724,20 @@ static void buildFactorials(int n) {
 static long nCr(int n, int r) {
     if (r < 0 || r > n) return 0;
     return fact[n] * invFact[r] % MOD * invFact[n - r] % MOD;
+}
+// Pairs with XOR < K whose sum is prime (Infosys interview task, Oct 2026). One sieve up to
+// 2 * max, then every primality test is an array lookup. O(max log log max + n^2).
+static long primeSumPairs(int[] a, int K) {
+    int mx = 2;
+    for (int x : a) mx = Math.max(mx, 2 * x);
+    int[] spf = smallestPrimeFactor(mx);
+    long count = 0;
+    for (int i = 0; i < a.length; i++)
+        for (int j = i + 1; j < a.length; j++) {
+            int s = a[i] + a[j];
+            if ((a[i] ^ a[j]) < K && s >= 2 && spf[s] == s) count++;
+        }
+    return count;
 }
 //@end
 
