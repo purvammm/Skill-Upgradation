@@ -1,0 +1,682 @@
+{
+ "1": {
+  "date": "7 Nov",
+  "day": 1,
+  "title": "Set up, Java toolkit, fast input"
+ },
+ "1004": {
+  "date": "9 Nov",
+  "day": 3,
+  "title": "Two pointers and sliding window"
+ },
+ "1011": {
+  "date": "12 Nov",
+  "day": 6,
+  "title": "Binary search, including on the answer"
+ },
+ "102": {
+  "date": "24 Nov",
+  "day": 18,
+  "title": "Trees I: recursion, parent arrays, LCA"
+ },
+ "1046": {
+  "date": "11 Nov",
+  "day": 5,
+  "title": "Greedy with heaps"
+ },
+ "1049": {
+  "date": "17 Nov",
+  "day": 11,
+  "title": "DP I: states, transitions, knapsack"
+ },
+ "1091": {
+  "date": "21 Nov",
+  "day": 15,
+  "title": "Graphs I: BFS, DFS, topological order"
+ },
+ "1092": {
+  "date": "18 Nov",
+  "day": 12,
+  "title": "DP II: two-string DP"
+ },
+ "1109": {
+  "date": "8 Nov",
+  "day": 2,
+  "title": "Prefix sums, difference arrays, hashing"
+ },
+ "1143": {
+  "date": "18 Nov",
+  "day": 12,
+  "title": "DP II: two-string DP"
+ },
+ "115": {
+  "date": "18 Nov",
+  "day": 12,
+  "title": "DP II: two-string DP"
+ },
+ "124": {
+  "date": "24 Nov",
+  "day": 18,
+  "title": "Trees I: recursion, parent arrays, LCA"
+ },
+ "1312": {
+  "date": "18 Nov",
+  "day": 12,
+  "title": "DP II: two-string DP"
+ },
+ "1335": {
+  "date": "27 Nov",
+  "day": 21,
+  "title": "Lazy segment trees and the K-parts DP"
+ },
+ "135": {
+  "date": "10 Nov",
+  "day": 4,
+  "title": "Sorting and greedy: intervals"
+ },
+ "136": {
+  "date": "14 Nov",
+  "day": 8,
+  "title": "Bits and XOR"
+ },
+ "1368": {
+  "date": "21 Nov",
+  "day": 15,
+  "title": "Graphs I: BFS, DFS, topological order"
+ },
+ "141": {
+  "date": "7 Nov",
+  "day": 1,
+  "title": "Set up, Java toolkit, fast input"
+ },
+ "1442": {
+  "date": "14 Nov",
+  "day": 8,
+  "title": "Bits and XOR"
+ },
+ "1480": {
+  "date": "5 Dec",
+  "day": 29,
+  "title": "Rest and logistics"
+ },
+ "1483": {
+  "date": "24 Nov",
+  "day": 18,
+  "title": "Trees I: recursion, parent arrays, LCA"
+ },
+ "15": {
+  "date": "9 Nov",
+  "day": 3,
+  "title": "Two pointers and sliding window"
+ },
+ "1519": {
+  "date": "25 Nov",
+  "day": 19,
+  "title": "Trees II: tree DP, rerooting, small-to-large"
+ },
+ "1524": {
+  "date": "8 Nov",
+  "day": 2,
+  "title": "Prefix sums, difference arrays, hashing"
+ },
+ "1526": {
+  "date": "11 Nov",
+  "day": 5,
+  "title": "Greedy with heaps"
+ },
+ "1547": {
+  "date": "20 Nov",
+  "day": 14,
+  "title": "DP IV: divisor, interval and game DP"
+ },
+ "1552": {
+  "date": "12 Nov",
+  "day": 6,
+  "title": "Binary search, including on the answer"
+ },
+ "1584": {
+  "date": "23 Nov",
+  "day": 17,
+  "title": "Graphs II: Dijkstra, DSU, MST"
+ },
+ "1631": {
+  "date": "23 Nov",
+  "day": 17,
+  "title": "Graphs II: Dijkstra, DSU, MST"
+ },
+ "1642": {
+  "date": "11 Nov",
+  "day": 5,
+  "title": "Greedy with heaps"
+ },
+ "1671": {
+  "date": "19 Nov",
+  "day": 13,
+  "title": "DP III: LIS and DP with an extra dimension"
+ },
+ "1690": {
+  "date": "20 Nov",
+  "day": 14,
+  "title": "DP IV: divisor, interval and game DP"
+ },
+ "1707": {
+  "date": "14 Nov",
+  "day": 8,
+  "title": "Bits and XOR"
+ },
+ "179": {
+  "date": "10 Nov",
+  "day": 4,
+  "title": "Sorting and greedy: intervals"
+ },
+ "1798": {
+  "date": "10 Nov",
+  "day": 4,
+  "title": "Sorting and greedy: intervals"
+ },
+ "1803": {
+  "date": "14 Nov",
+  "day": 8,
+  "title": "Bits and XOR"
+ },
+ "1819": {
+  "date": "16 Nov",
+  "day": 10,
+  "title": "Number theory toolkit"
+ },
+ "1879": {
+  "date": "28 Nov",
+  "day": 22,
+  "title": "Backtracking, bitmask DP, digit DP"
+ },
+ "1922": {
+  "date": "16 Nov",
+  "day": 10,
+  "title": "Number theory toolkit"
+ },
+ "1964": {
+  "date": "19 Nov",
+  "day": 13,
+  "title": "DP III: LIS and DP with an extra dimension"
+ },
+ "1976": {
+  "date": "23 Nov",
+  "day": 17,
+  "title": "Graphs II: Dijkstra, DSU, MST"
+ },
+ "198": {
+  "date": "17 Nov",
+  "day": 11,
+  "title": "DP I: states, transitions, knapsack"
+ },
+ "1986": {
+  "date": "28 Nov",
+  "day": 22,
+  "title": "Backtracking, bitmask DP, digit DP"
+ },
+ "20": {
+  "date": "7 Nov",
+  "day": 1,
+  "title": "Set up, Java toolkit, fast input"
+ },
+ "200": {
+  "date": "21 Nov",
+  "day": 15,
+  "title": "Graphs I: BFS, DFS, topological order"
+ },
+ "2003": {
+  "date": "25 Nov",
+  "day": 19,
+  "title": "Trees II: tree DP, rerooting, small-to-large"
+ },
+ "204": {
+  "date": "16 Nov",
+  "day": 10,
+  "title": "Number theory toolkit"
+ },
+ "2050": {
+  "date": "21 Nov",
+  "day": 15,
+  "title": "Graphs I: BFS, DFS, topological order"
+ },
+ "206": {
+  "date": "7 Nov",
+  "day": 1,
+  "title": "Set up, Java toolkit, fast input"
+ },
+ "207": {
+  "date": "21 Nov",
+  "day": 15,
+  "title": "Graphs I: BFS, DFS, topological order"
+ },
+ "2104": {
+  "date": "13 Nov",
+  "day": 7,
+  "title": "Monotonic stacks"
+ },
+ "217": {
+  "date": "4 Dec",
+  "day": 28,
+  "title": "Consolidate"
+ },
+ "2226": {
+  "date": "12 Nov",
+  "day": 6,
+  "title": "Binary search, including on the answer"
+ },
+ "2246": {
+  "date": "24 Nov",
+  "day": 18,
+  "title": "Trees I: recursion, parent arrays, LCA"
+ },
+ "2286": {
+  "date": "26 Nov",
+  "day": 20,
+  "title": "Fenwick trees and segment trees"
+ },
+ "2290": {
+  "date": "23 Nov",
+  "day": 17,
+  "title": "Graphs II: Dijkstra, DSU, MST"
+ },
+ "2300": {
+  "date": "4 Dec",
+  "day": 28,
+  "title": "Consolidate"
+ },
+ "2322": {
+  "date": "26 Nov",
+  "day": 20,
+  "title": "Fenwick trees and segment trees"
+ },
+ "2338": {
+  "date": "20 Nov",
+  "day": 14,
+  "title": "DP IV: divisor, interval and game DP"
+ },
+ "236": {
+  "date": "24 Nov",
+  "day": 18,
+  "title": "Trees I: recursion, parent arrays, LCA"
+ },
+ "2370": {
+  "date": "19 Nov",
+  "day": 13,
+  "title": "DP III: LIS and DP with an extra dimension"
+ },
+ "239": {
+  "date": "9 Nov",
+  "day": 3,
+  "title": "Two pointers and sliding window"
+ },
+ "2406": {
+  "date": "10 Nov",
+  "day": 4,
+  "title": "Sorting and greedy: intervals"
+ },
+ "2407": {
+  "date": "26 Nov",
+  "day": 20,
+  "title": "Fenwick trees and segment trees"
+ },
+ "242": {
+  "date": "7 Nov",
+  "day": 1,
+  "title": "Set up, Java toolkit, fast input"
+ },
+ "2421": {
+  "date": "23 Nov",
+  "day": 17,
+  "title": "Graphs II: Dijkstra, DSU, MST"
+ },
+ "2429": {
+  "date": "14 Nov",
+  "day": 8,
+  "title": "Bits and XOR"
+ },
+ "2447": {
+  "date": "16 Nov",
+  "day": 10,
+  "title": "Number theory toolkit"
+ },
+ "2477": {
+  "date": "24 Nov",
+  "day": 18,
+  "title": "Trees I: recursion, parent arrays, LCA"
+ },
+ "2572": {
+  "date": "16 Nov",
+  "day": 10,
+  "title": "Number theory toolkit"
+ },
+ "2827": {
+  "date": "28 Nov",
+  "day": 22,
+  "title": "Backtracking, bitmask DP, digit DP"
+ },
+ "2846": {
+  "date": "24 Nov",
+  "day": 18,
+  "title": "Trees I: recursion, parent arrays, LCA"
+ },
+ "2858": {
+  "date": "25 Nov",
+  "day": 19,
+  "title": "Trees II: tree DP, rerooting, small-to-large"
+ },
+ "2862": {
+  "date": "16 Nov",
+  "day": 10,
+  "title": "Number theory toolkit"
+ },
+ "2916": {
+  "date": "27 Nov",
+  "day": 21,
+  "title": "Lazy segment trees and the K-parts DP"
+ },
+ "3": {
+  "date": "9 Nov",
+  "day": 3,
+  "title": "Two pointers and sliding window"
+ },
+ "300": {
+  "date": "19 Nov",
+  "day": 13,
+  "title": "DP III: LIS and DP with an extra dimension"
+ },
+ "304": {
+  "date": "8 Nov",
+  "day": 2,
+  "title": "Prefix sums, difference arrays, hashing"
+ },
+ "3068": {
+  "date": "25 Nov",
+  "day": 19,
+  "title": "Trees II: tree DP, rerooting, small-to-large"
+ },
+ "307": {
+  "date": "26 Nov",
+  "day": 20,
+  "title": "Fenwick trees and segment trees"
+ },
+ "312": {
+  "date": "20 Nov",
+  "day": 14,
+  "title": "DP IV: divisor, interval and game DP"
+ },
+ "315": {
+  "date": "26 Nov",
+  "day": 20,
+  "title": "Fenwick trees and segment trees"
+ },
+ "316": {
+  "date": "13 Nov",
+  "day": 7,
+  "title": "Monotonic stacks"
+ },
+ "3165": {
+  "date": "26 Nov",
+  "day": 20,
+  "title": "Fenwick trees and segment trees"
+ },
+ "322": {
+  "date": "17 Nov",
+  "day": 11,
+  "title": "DP I: states, transitions, knapsack"
+ },
+ "337": {
+  "date": "25 Nov",
+  "day": 19,
+  "title": "Trees II: tree DP, rerooting, small-to-large"
+ },
+ "34": {
+  "date": "12 Nov",
+  "day": 6,
+  "title": "Binary search, including on the answer"
+ },
+ "347": {
+  "date": "7 Nov",
+  "day": 1,
+  "title": "Set up, Java toolkit, fast input"
+ },
+ "354": {
+  "date": "19 Nov",
+  "day": 13,
+  "title": "DP III: LIS and DP with an extra dimension"
+ },
+ "368": {
+  "date": "20 Nov",
+  "day": 14,
+  "title": "DP IV: divisor, interval and game DP"
+ },
+ "402": {
+  "date": "13 Nov",
+  "day": 7,
+  "title": "Monotonic stacks"
+ },
+ "410": {
+  "date": "12 Nov",
+  "day": 6,
+  "title": "Binary search, including on the answer"
+ },
+ "416": {
+  "date": "17 Nov",
+  "day": 11,
+  "title": "DP I: states, transitions, knapsack"
+ },
+ "421": {
+  "date": "14 Nov",
+  "day": 8,
+  "title": "Bits and XOR"
+ },
+ "424": {
+  "date": "9 Nov",
+  "day": 3,
+  "title": "Two pointers and sliding window"
+ },
+ "435": {
+  "date": "10 Nov",
+  "day": 4,
+  "title": "Sorting and greedy: intervals"
+ },
+ "452": {
+  "date": "10 Nov",
+  "day": 4,
+  "title": "Sorting and greedy: intervals"
+ },
+ "486": {
+  "date": "20 Nov",
+  "day": 14,
+  "title": "DP IV: divisor, interval and game DP"
+ },
+ "49": {
+  "date": "7 Nov",
+  "day": 1,
+  "title": "Set up, Java toolkit, fast input"
+ },
+ "494": {
+  "date": "17 Nov",
+  "day": 11,
+  "title": "DP I: states, transitions, knapsack"
+ },
+ "502": {
+  "date": "11 Nov",
+  "day": 5,
+  "title": "Greedy with heaps"
+ },
+ "503": {
+  "date": "13 Nov",
+  "day": 7,
+  "title": "Monotonic stacks"
+ },
+ "51": {
+  "date": "28 Nov",
+  "day": 22,
+  "title": "Backtracking, bitmask DP, digit DP"
+ },
+ "516": {
+  "date": "18 Nov",
+  "day": 12,
+  "title": "DP II: two-string DP"
+ },
+ "518": {
+  "date": "17 Nov",
+  "day": 11,
+  "title": "DP I: states, transitions, knapsack"
+ },
+ "525": {
+  "date": "8 Nov",
+  "day": 2,
+  "title": "Prefix sums, difference arrays, hashing"
+ },
+ "543": {
+  "date": "24 Nov",
+  "day": 18,
+  "title": "Trees I: recursion, parent arrays, LCA"
+ },
+ "56": {
+  "date": "10 Nov",
+  "day": 4,
+  "title": "Sorting and greedy: intervals"
+ },
+ "560": {
+  "date": "8 Nov",
+  "day": 2,
+  "title": "Prefix sums, difference arrays, hashing"
+ },
+ "630": {
+  "date": "11 Nov",
+  "day": 5,
+  "title": "Greedy with heaps"
+ },
+ "664": {
+  "date": "20 Nov",
+  "day": 14,
+  "title": "DP IV: divisor, interval and game DP"
+ },
+ "673": {
+  "date": "19 Nov",
+  "day": 13,
+  "title": "DP III: LIS and DP with an extra dimension"
+ },
+ "719": {
+  "date": "12 Nov",
+  "day": 6,
+  "title": "Binary search, including on the answer"
+ },
+ "72": {
+  "date": "18 Nov",
+  "day": 12,
+  "title": "DP II: two-string DP"
+ },
+ "729": {
+  "date": "7 Nov",
+  "day": 1,
+  "title": "Set up, Java toolkit, fast input"
+ },
+ "732": {
+  "date": "27 Nov",
+  "day": 21,
+  "title": "Lazy segment trees and the K-parts DP"
+ },
+ "739": {
+  "date": "13 Nov",
+  "day": 7,
+  "title": "Monotonic stacks"
+ },
+ "740": {
+  "date": "17 Nov",
+  "day": 11,
+  "title": "DP I: states, transitions, knapsack"
+ },
+ "743": {
+  "date": "23 Nov",
+  "day": 17,
+  "title": "Graphs II: Dijkstra, DSU, MST"
+ },
+ "76": {
+  "date": "9 Nov",
+  "day": 3,
+  "title": "Two pointers and sliding window"
+ },
+ "78": {
+  "date": "28 Nov",
+  "day": 22,
+  "title": "Backtracking, bitmask DP, digit DP"
+ },
+ "785": {
+  "date": "21 Nov",
+  "day": 15,
+  "title": "Graphs I: BFS, DFS, topological order"
+ },
+ "787": {
+  "date": "23 Nov",
+  "day": 17,
+  "title": "Graphs II: Dijkstra, DSU, MST"
+ },
+ "813": {
+  "date": "27 Nov",
+  "day": 21,
+  "title": "Lazy segment trees and the K-parts DP"
+ },
+ "834": {
+  "date": "25 Nov",
+  "day": 19,
+  "title": "Trees II: tree DP, rerooting, small-to-large"
+ },
+ "84": {
+  "date": "13 Nov",
+  "day": 7,
+  "title": "Monotonic stacks"
+ },
+ "847": {
+  "date": "28 Nov",
+  "day": 22,
+  "title": "Backtracking, bitmask DP, digit DP"
+ },
+ "871": {
+  "date": "11 Nov",
+  "day": 5,
+  "title": "Greedy with heaps"
+ },
+ "875": {
+  "date": "12 Nov",
+  "day": 6,
+  "title": "Binary search, including on the answer"
+ },
+ "881": {
+  "date": "4 Dec",
+  "day": 28,
+  "title": "Consolidate"
+ },
+ "902": {
+  "date": "28 Nov",
+  "day": 22,
+  "title": "Backtracking, bitmask DP, digit DP"
+ },
+ "907": {
+  "date": "13 Nov",
+  "day": 7,
+  "title": "Monotonic stacks"
+ },
+ "97": {
+  "date": "18 Nov",
+  "day": 12,
+  "title": "DP II: two-string DP"
+ },
+ "974": {
+  "date": "8 Nov",
+  "day": 2,
+  "title": "Prefix sums, difference arrays, hashing"
+ },
+ "992": {
+  "date": "9 Nov",
+  "day": 3,
+  "title": "Two pointers and sliding window"
+ },
+ "994": {
+  "date": "21 Nov",
+  "day": 15,
+  "title": "Graphs I: BFS, DFS, topological order"
+ }
+}
