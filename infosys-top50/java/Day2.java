@@ -35,6 +35,14 @@ static long hallway(int L) {
     }
     return (f[L][0] + f[L][1]) % M;
 }
+// Ordered ways to fill length L with pieces of the given sizes (Climbing Stairs is {1, 2}).
+static long tilingWays(int L, int[] sizes) {
+    final long M = 1_000_000_007L;
+    long[] f = new long[L + 1];
+    f[0] = 1;
+    for (int x = 1; x <= L; x++) for (int s : sizes) if (s <= x) f[x] = (f[x] + f[x - s]) % M;
+    return f[L];
+}
 //@end
 
 //@tpl P22
@@ -57,6 +65,13 @@ static long looseStones(String s, long A, long B) {
         dp[land] = Math.min(dp[land], dp[i] + B);
     }
     return dp[goal] >= INF ? -1 : dp[goal];
+}
+// Min cost climbing stairs (LC 746): pay cost[i] when you step on stair i, then climb 1 or 2;
+// start on stair 0 or 1, finish past the top.
+static long minCostClimbing(long[] cost) {
+    long a = 0, b = 0;                                 // cheapest way to stand at i-2, i-1
+    for (int i = 2; i <= cost.length; i++) { long c = Math.min(b + cost[i - 1], a + cost[i - 2]); a = b; b = c; }
+    return b;
 }
 //@end
 
@@ -114,6 +129,26 @@ static int longestWithSum(int[] a, int T) {           // a[i] >= 1
         }
     return dp[0][T] > NEG ? dp[0][T] : -1;
 }
+// Books (HackWithInfy 2026, as reported): read at least n/2 of the n books (in order, any subset);
+// reading a book with pages > T forces you to skip the next book. Max enjoyment, or -1.
+// dp[i][c] = best enjoyment from books i.. when c more books must still be read.
+static long bestBooks(long[] pages, long[] joy, long T) {
+    int n = pages.length, need = n / 2;
+    long NEG = Long.MIN_VALUE / 4;
+    long[][] dp = new long[n + 2][need + 1];
+    for (long[] r : dp) Arrays.fill(r, NEG);
+    dp[n][0] = 0;
+    dp[n + 1][0] = 0;
+    for (int i = n - 1; i >= 0; i--)
+        for (int c = 0; c <= need; c++) {
+            long best = dp[i + 1][c];                                   // skip book i
+            int next = pages[i] > T ? i + 2 : i + 1;                    // read it
+            long r = dp[Math.min(next, n + 1)][Math.max(0, c - 1)];
+            if (r > NEG) best = Math.max(best, joy[i] + r);
+            dp[i][c] = best;
+        }
+    return dp[0][need] > NEG ? dp[0][need] : -1;
+}
 //@end
 
 //@tpl P26
@@ -136,6 +171,24 @@ static long maxWithViolations(int[] colour, long[] val, int K) {
                 answer = Math.max(answer, best[c][j]);
             }
         }
+    }
+    return answer;
+}
+// Good stack (Infosys 29 Nov 2026, second slot): the same picking, but no more than K
+// selected cups IN A ROW may share a type. State = (last type, length of the current run).
+static long maxWithRunLimit(int[] type, long[] val, int K) {
+    long NEG = Long.MIN_VALUE / 4, answer = 0;
+    if (K == 0) return 0;
+    long[][] best = new long[2][K + 1];               // best[c][r], r = run length 1..K
+    for (long[] r : best) Arrays.fill(r, NEG);
+    for (int i = 0; i < type.length; i++) {
+        int c = type[i], o = 1 - c;
+        long other = 0;                               // start a new stack, or follow the other type
+        for (int r = 1; r <= K; r++) other = Math.max(other, best[o][r]);
+        for (int r = K; r >= 2; r--)                  // extend a run of c (old values first)
+            if (best[c][r - 1] > NEG) best[c][r] = Math.max(best[c][r], best[c][r - 1] + val[i]);
+        best[c][1] = Math.max(best[c][1], other + val[i]);
+        for (int r = 1; r <= K; r++) answer = Math.max(answer, best[c][r]);
     }
     return answer;
 }
@@ -163,6 +216,28 @@ static long countStrings(int N) {
         f = g;
     }
     return (f[0][1] + f[1][1] + f[2][1] + f[3][1]) % M;
+}
+// Pulses / double doses (Infosys 29 Nov 2026): count bit strings of length N with exactly P
+// pairs "11" (111 has two) and no "000" anywhere. State = (trailing zeros 0..2, pairs so far).
+static long countPulses(int N, int P) {
+    final long M = 1_000_000_007L;
+    long[][] f = new long[3][P + 1];                  // f[z][c]; z = 0 means the last bit is 1
+    if (N == 0) return P == 0 ? 1 : 0;
+    f[1][0] = 1;                                       // "0"
+    f[0][0] = 1;                                       // "1"
+    for (int len = 2; len <= N; len++) {
+        long[][] g = new long[3][P + 1];
+        for (int z = 0; z < 3; z++)
+            for (int c = 0; c <= P; c++) {
+                long w = f[z][c];
+                if (w == 0) continue;
+                int nc = c + (z == 0 ? 1 : 0);         // a 1 after a 1 makes one more pair
+                if (nc <= P) g[0][nc] = (g[0][nc] + w) % M;
+                if (z < 2) g[z + 1][c] = (g[z + 1][c] + w) % M;   // a third zero is banned
+            }
+        f = g;
+    }
+    return (f[0][P] + f[1][P] + f[2][P]) % M;
 }
 //@end
 
@@ -202,6 +277,18 @@ static long countStringsHuge(long N) {                // same answer as countStr
     long ans = 0;
     for (int last = 0; last < 4; last++) ans = (ans + end[last * 2 + 1][0]) % M;
     return ans;
+}
+// Sequences of A, B, C (Infosys 2 Aug 2026, as reported): A adds 1 to the cost, B and C add 0,
+// and C may not be placed while cost % 4 == 3. Count length-N sequences with cost % 4 == 0.
+static long countMod4(long N) {
+    final long M = 1_000_000_007L;
+    long[][] T = new long[4][4];                       // T[to][from]
+    for (int r = 0; r < 4; r++) {
+        T[(r + 1) % 4][r] += 1;                        // A
+        T[r][r] += r == 3 ? 1 : 2;                     // B, and C unless r == 3
+    }
+    long[][] start = {{1}, {0}, {0}, {0}};
+    return mul(matPow(T, N, M), start, M)[0][0];
 }
 //@end
 
@@ -395,15 +482,20 @@ static long countCuts(String s) {
     }
     return (chorusEnd[n] + helmEnd[n]) % M;
 }
-// Bells (Infosys 22 Nov 2026, partial report): groups of at least 2 consecutive bells.
-// ways[i] = ways[0] + ... + ways[i-2], so keep a running prefix sum.
-static long groupsOfTwoOrMore(int n) {
+// Bells (Infosys 22 Nov 2026): split the row into groups of at least 2 bells, no sound repeated
+// inside a group; count the splits mod 1e9+7 (N 1e5, sounds up to 1e9). ways[i] = sum of
+// ways[j] for j in [lo, i-2], where a[lo..i-1] is the longest repeat-free block ending at i-1.
+static long bellSplits(int[] a) {
     final long M = 1_000_000_007L;
-    long[] ways = new long[n + 1], pre = new long[n + 2];
+    int n = a.length, lo = 0;
+    long[] ways = new long[n + 1], pre = new long[n + 2];   // pre[i] = ways[0] + ... + ways[i-1]
     ways[0] = 1;
-    pre[1] = 1;                                         // pre[i] = ways[0] + ... + ways[i-1]
+    pre[1] = 1;
+    HashMap<Integer, Integer> last = new HashMap<>();
     for (int i = 1; i <= n; i++) {
-        ways[i] = i >= 2 ? pre[i - 1] : 0;
+        Integer prev = last.put(a[i - 1], i - 1);
+        if (prev != null) lo = Math.max(lo, prev + 1);
+        ways[i] = i - 2 >= lo ? (pre[i - 1] - pre[lo] + M) % M : 0;
         pre[i + 1] = (pre[i] + ways[i]) % M;
     }
     return ways[n];
@@ -429,6 +521,20 @@ static long minCutCost(int len, int[] cuts) {
         }
     return dp[0][m - 1];
 }
+// Matrix chain multiplication (Infosys repeat): matrix i is dims[i] x dims[i+1]. Fewest scalar
+// multiplications to multiply them all. dp[l][r] over matrices l..r, split at k.
+static long matrixChain(int[] dims) {
+    int m = dims.length - 1;
+    long[][] dp = new long[m][m];
+    for (int len = 2; len <= m; len++)
+        for (int l = 0; l + len - 1 < m; l++) {
+            int r = l + len - 1;
+            dp[l][r] = Long.MAX_VALUE;
+            for (int k = l; k < r; k++)
+                dp[l][r] = Math.min(dp[l][r], dp[l][k] + dp[k + 1][r] + (long) dims[l] * dims[k + 1] * dims[r + 1]);
+        }
+    return dp[0][m - 1];
+}
 //@end
 
 //@tpl P36
@@ -448,6 +554,20 @@ static long countGappedPicks(int n, int M, int G) {
     long total = 0;
     for (long w : ways) total = (total + w) % MOD;
     return total;
+}
+// Dice sums (LC 1155): n dice with faces 1..k, count rolls that total exactly target.
+// ways[d][s] = ways[d-1][s-k .. s-1]: a range sum again.
+static long diceWays(int n, int k, int target) {
+    final long M = 1_000_000_007L;
+    long[] ways = new long[target + 1];
+    ways[0] = 1;
+    for (int d = 1; d <= n; d++) {
+        long[] pre = new long[target + 2], next = new long[target + 1];
+        for (int s = 0; s <= target; s++) pre[s + 1] = (pre[s] + ways[s]) % M;
+        for (int s = 1; s <= target; s++) next[s] = (pre[s] - pre[Math.max(0, s - k)] + M) % M;
+        ways = next;
+    }
+    return ways[target];
 }
 //@end
 

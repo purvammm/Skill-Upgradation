@@ -319,8 +319,156 @@ public class Tests {
             eq(count, all.size(), "no repeats");
             eq(count, distinctPerms(n, p), "count");
         }
+
+        pattern("P01x");
+        eq(Day1.liftTravel(new int[][]{{3, 1}, {7, 1}, {2, 1}}, 1), 11L, "lift sample 1");
+        eq(Day1.liftTravel(new int[][]{{3, 1}, {7, 0}, {2, 1}}, 1), 3L, "lift sample 2");
+        eq(Day1.liftTravel(new int[][]{{3, 0}, {7, 0}, {2, 0}}, 1), 0L, "lift sample 3");
+        eq(Day1.coachesUsed(new int[]{4, 5, 2}, 6), 2, "coach sample 1");
+        eq(Day1.coachesUsed(new int[]{4, 4, 4}, 6), 3, "coach sample 2");
+        eq(Day1.coachesUsed(new int[]{4, 4, 4, 4}, 6), 4, "coach sample 3");
+        for (int it = 0; it < 2000; it++) {
+            int C = ri(1, 9); int[] q = ia(ri(0, 10), 1, C);
+            ArrayList<long[]> coaches = new ArrayList<>(); int used = 0;        // {load, arrival}
+            for (int g : q) {
+                long[] fit = null; for (long[] c : coaches) if (c[0] + g <= C && (fit == null || c[1] < fit[1])) fit = c;
+                if (fit != null) { fit[0] += g; continue; }
+                if (coaches.size() == 2) { long[] a = coaches.get(0), b = coaches.get(1);
+                    long[] leave = a[0] != b[0] ? (a[0] > b[0] ? a : b) : (a[1] < b[1] ? a : b); coaches.remove(leave); }
+                coaches.add(new long[]{g, used++});
+            }
+            eq(Day1.coachesUsed(q, C), used, "coach random");
+        }
+        pattern("P02x");
+        eq(Day1.minRounds(new int[]{2, 2, 3, 3, 2, 4, 4, 4, 4, 4}), 4, "LC 2244 sample 1");
+        eq(Day1.minRounds(new int[]{2, 3, 3}), -1, "LC 2244 sample 2");
+        eq(Day1.anagramRepair("aba", "bab"), 1L, "anagram sample 1");
+        eq(Day1.anagramRepair("aaa", "eee"), 6L, "anagram sample 2");
+        for (int it = 0; it < 1500; it++) {
+            int n = ri(1, 6); String s = rsFrom(n, "aebc"), u = rsFrom(n, "aebc");
+            eq(Day1.anagramRepair(s, u), anagramBrute(s, u), "anagram random");
+        }
+        pattern("P03x");
+        eq(Day1.maxClothes(new long[]{2, 3, 1, 1}, 6, 4), 3, "clothes sample 1");
+        eq(Day1.maxClothes(new long[]{2, 3, 1, 4, 2}, 7, 3), 2, "clothes sample 2");
+        for (int it = 0; it < 1500; it++) {
+            int n = ri(0, 8); long[] w = la(n, 1, 6); long L = ri(0, 15), K = ri(0, 9); int best = 0;
+            for (int m = 0; m < 1 << n; m++) { long s = 0; for (int i = 0; i < n; i++) if ((m >> i & 1) == 1) s += w[i];
+                int c = Integer.bitCount(m); if (s <= L && (c == 0 || c + 1 <= K)) best = Math.max(best, c); }
+            eq(Day1.maxClothes(w, L, K), best, "clothes random");
+        }
+        eq(Day1.maxMonsters(123, new long[]{78, 130, 10, 42}, new long[]{10, 0, 4, 2}), 4, "rpg sample");
+        for (int it = 0; it < 800; it++) {
+            int n = ri(1, 6); long[] p = la(n, 0, 20), b = la(n, 0, 6); long e = ri(0, 15);
+            int[] perm = new int[n]; for (int i = 0; i < n; i++) perm[i] = i; int best = 0;
+            do { long x = e; int c = 0; for (int i : perm) { if (x < p[i]) break; x += b[i]; c++; } best = Math.max(best, c); } while (Day1.nextPermutation(perm));
+            eq(Day1.maxMonsters(e, p, b), best, "rpg random");
+        }
+        pattern("P05x");
+        eq(Day1.maxSandwichProfit(6, 4, 3, 5), 10L, "sandwich sample 1");
+        eq(Day1.maxSandwichProfit(2, 1, 3, 6), 3L, "sandwich sample 2");
+        eq(Day1.minTables(3, 2, 4), 2L, "tables 1"); eq(Day1.minTables(1, 0, 1), -1L, "tables 2"); eq(Day1.minTables(0, 0, 5), 0L, "tables 3");
+        for (int it = 0; it < 3000; it++) {
+            long B = ri(0, 30), F = ri(0, 20), X = ri(0, 9), Y = ri(0, 9), best = 0;
+            for (long p = 0; p <= 15; p++) for (long c = 0; c <= 10; c++) if (2 * p + 3 * c <= B && p + 2 * c <= F) best = Math.max(best, p * X + c * Y);
+            eq(Day1.maxSandwichProfit(B, F, X, Y), best, "sandwich random");
+            long C = ri(0, 6), S = ri(0, 8), D = ri(1, 6);
+            eq(Day1.minTables(C, S, D), tablesBrute(C, S, D), "tables random");
+        }
+        pattern("P06x");
+        eq(Day1.wineWork(new long[]{5, -4, 1, -3, 1}), 9L, "wine sample");
+        for (int it = 0; it < 1000; it++) {
+            int n = ri(1, 7); long[] a = la(n, -5, 5); long s = 0; for (long x : a) s += x; a[n - 1] -= s;
+            long[] cur = a.clone(); long work = 0;                       // simulate: push surplus rightwards
+            for (int i = 0; i + 1 < n; i++) { work += Math.abs(cur[i]); cur[i + 1] += cur[i]; cur[i] = 0; }
+            eq(Day1.wineWork(a), work, "wine random");
+        }
+        pattern("P07x");
+        for (int it = 0; it < 3000; it++) {
+            int n = ri(1, 6); long[] h = la(n, 0, 5); int[] f = ia(n, 0, 1); long S = ri(0, 2);
+            eq(Day1.minTrim(h, f, S), trimBrute(h, f, S, 0, new long[n]), "hedge random");
+        }
+        pattern("P09x");
+        eq(Day1.vacation(10, new int[]{6, 9, 3, 2, 7}, 2), 5, "vacation sample 1");
+        eq(Day1.vacation(7, new int[]{3, 4}, 0), 3, "vacation sample 2");
+        pattern("P10x");
+        eq(Day1.maxTandems(new long[]{50, 60, 65, 70, 80}, new int[]{0, 1, 0, 1, 1}, 10), 2, "tandem sample");
+        for (int it = 0; it < 3000; it++) {
+            int n = ri(1, 8); long[] w = la(n, 1, 10); int[] l = ia(n, 0, 1); long D = ri(0, 3);
+            eq(Day1.maxTandems(w, l, D), tandemBrute(w, l, D, 0, 0), "tandem random");
+        }
+        pattern("P12x");
+        eq(Day1.minStabilizers(new long[]{3, 2, 4}, new long[]{3, 1, 1}, 5), 2, "reactor sample (post says 1)");
+        for (int it = 0; it < 2000; it++) {
+            int n = ri(1, 7); long[] a = la(n, 0, 6), b = la(n, 0, 6); long T = ri(0, 10);
+            eq(Day1.minStabilizers(a, b, T), reactorBrute(a, b, T), "reactor random");
+        }
+
+        pattern("P08x");
+        eq(Day1.kadane(new long[]{-2, 1, -3, 4, -1, 2, 1, -5, 4}), 6L, "LC 53 sample");
+        for (int it = 0; it < 1000; it++) { long[] a = la(ri(1, 9), -9, 9); long b = Long.MIN_VALUE;
+            for (int i = 0; i < a.length; i++) { long s = 0; for (int j = i; j < a.length; j++) { s += a[j]; b = Math.max(b, s); } }
+            eq(Day1.kadane(a), b, "kadane random"); }
+        pattern("P11x");
+        eq(Day1.shipWithinDays(new long[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, 5), 15L, "LC 1011 sample");
+        for (int it = 0; it < 1000; it++) { long[] w = la(ri(1, 8), 1, 9); int d = ri(1, w.length); long cap = 1;
+            while (true) { int need = 1; long load = 0; boolean ok = true; for (long x : w) { if (x > cap) ok = false; if (load + x > cap) { need++; load = 0; } load += x; }
+                if (ok && need <= d) break; cap++; }
+            eq(Day1.shipWithinDays(w, d), cap, "ship random"); }
+        pattern("P18x");
+        for (int it = 0; it < 1000; it++) { int[] a = ia(ri(0, 10), 0, 60); int K = ri(0, 64); long c = 0;
+            for (int i = 0; i < a.length; i++) for (int j = i + 1; j < a.length; j++) { int s = a[i] + a[j]; boolean pr = s >= 2; for (int d = 2; d * d <= s; d++) if (s % d == 0) pr = false; if ((a[i] ^ a[j]) < K && pr) c++; }
+            eq(Day1.primeSumPairs(a, K), c, "prime pairs random"); }
+        eq(Day1.primeSumPairs(new int[]{1, 2, 3, 4}, 8), 4L, "prime pairs sample");
     }
 
+
+    static long anagramBrute(String s, String t) {           // min-cost assignment of letters, tiny n
+        int n = s.length(); char[] a = s.toCharArray(); int[] perm = new int[n]; for (int i = 0; i < n; i++) perm[i] = i;
+        long best = Long.MAX_VALUE;
+        do { long c = 0; for (int i = 0; i < n; i++) { char x = a[i], y = t.charAt(perm[i]);
+                if (x != y) { boolean vx = "aeiou".indexOf(x) >= 0, vy = "aeiou".indexOf(y) >= 0; c += vx != vy ? 1 : 2; } }
+             best = Math.min(best, c); } while (Day1.nextPermutation(perm));
+        return best;
+    }
+    static long tablesBrute(long C, long S, long D) {
+        if (C == 0 && S == 0) return 0;
+        for (long t = 1; t <= 30; t++) {                       // t tables: couples fit if C <= t*(D/2); then all seats
+            if (C <= t * (D / 2) && 2 * C + S <= t * D) return t;
+        }
+        return -1;
+    }
+    static long trimBrute(long[] h, int[] f, long S, int i, long[] g) {
+        if (i == h.length) { for (int j = 0; j + 1 < h.length; j++) if (Math.abs(g[j] - g[j + 1]) > S) return -1;
+            long c = 0; for (int j = 0; j < h.length; j++) c += h[j] - g[j]; return c; }
+        long best = -1;
+        for (long v = f[i] == 1 ? h[i] : 0; v <= h[i]; v++) { g[i] = v; long r = trimBrute(h, f, S, i + 1, g); if (r >= 0 && (best < 0 || r < best)) best = r; }
+        return best;
+    }
+    static int tandemBrute(long[] w, int[] l, long D, int i, int used) {
+        int n = w.length; if (i == n) return 0;
+        if ((used >> i & 1) == 1) return tandemBrute(w, l, D, i + 1, used);
+        int best = tandemBrute(w, l, D, i + 1, used | 1 << i);
+        for (int j = i + 1; j < n; j++) if ((used >> j & 1) == 0) {
+            boolean ok = (l[i] == 1 && w[i] >= w[j] && w[i] - w[j] <= D) || (l[j] == 1 && w[j] >= w[i] && w[j] - w[i] <= D);
+            if (ok) best = Math.max(best, 1 + tandemBrute(w, l, D, i + 1, used | 1 << i | 1 << j));
+        }
+        return best;
+    }
+    static int reactorBrute(long[] a, long[] b, long T) {     // fewest stabilisers over all choices of when to use which
+        int n = a.length, best = -1;
+        for (int m = 0; m < 1 << n; m++) {                     // which stabilisers get used at all
+            // use each chosen stabiliser as early as possible; feasibility check
+            long strain = 0; boolean ok = true; java.util.ArrayList<Long> pool = new java.util.ArrayList<>();
+            for (int i = 0; i < n && ok; i++) {
+                strain += a[i]; if ((m >> i & 1) == 1) pool.add(b[i]);
+                while (strain > T && !pool.isEmpty()) { strain -= pool.remove(pool.size() - 1); }
+                if (strain > T) ok = false;
+            }
+            if (ok && (best < 0 || Integer.bitCount(m) < best)) best = Integer.bitCount(m);
+        }
+        return best;
+    }
     static long endsBrute(long[] a, int l, int r, int k, int rightLeft) {
         if (k == 0) return 0;
         long best = a[l] + endsBrute(a, l + 1, r, k - 1, rightLeft);
@@ -437,15 +585,46 @@ public class Tests {
             eq(Day2.maxWithViolations(c, v, K), best, "random");
         }
 
+        pattern("P26x");
+        eq(Day2.maxWithRunLimit(new int[]{1, 0, 1, 1, 0}, new long[]{9, 8, 8, 5, 3}, 1), 28L, "good stack sample 2");
+        for (int it = 0; it < 2000; it++) {
+            int n = ri(0, 10), K = ri(0, 3); int[] c = ia(n, 0, 1); long[] v = la(n, -5, 20); long best = 0;
+            for (int m = 0; m < 1 << n; m++) { int prev = -1, run = 0; boolean ok = true; long s = 0;
+                for (int i = 0; i < n; i++) if ((m >> i & 1) == 1) { run = c[i] == prev ? run + 1 : 1; prev = c[i]; if (run > K) ok = false; s += v[i]; }
+                if (ok) best = Math.max(best, s); }
+            eq(Day2.maxWithRunLimit(c, v, K), best, "run limit random");
+        }
         pattern("P27");
         eq(Day2.countStrings(1), 1L, "N=1"); eq(Day2.countStrings(2), 4L, "N=2");
         eq(Day2.countStrings(3), 11L, "N=3");
         eq(Day2.countStrings(4), 30L, "N=4 (the stated rules give 30; the post's 4th sample says 29)");
         for (int N = 1; N <= 8; N++) eq(Day2.countStrings(N), stringsBrute(N, -1, 0, 0), "brute N=" + N);
 
+        pattern("P27x");
+        eq(Day2.countPulses(3, 1), 2L, "pulses sample N=3 P=1");
+        eq(Day2.countPulses(2, 1), 1L, "double dose N=2"); eq(Day2.countPulses(5, 1), 8L, "double dose N=5");
+        for (int N = 0; N <= 12; N++) for (int P = 0; P <= 5; P++) {
+            long c = 0; for (int m = 0; m < 1 << N; m++) { String s = N == 0 ? "" : String.format("%" + N + "s", Integer.toBinaryString(m)).replace(' ', '0');
+                int pairs = 0; for (int i = 0; i + 1 < N; i++) if (s.charAt(i) == '1' && s.charAt(i + 1) == '1') pairs++;
+                if (!s.contains("000") && pairs == P) c++; }
+            eq(Day2.countPulses(N, P), c, "pulses N=" + N + " P=" + P);
+        }
         pattern("P28");
         for (int N = 1; N <= 80; N++) eq(Day2.countStringsHuge(N), Day2.countStrings(N), "N=" + N);
 
+        pattern("P21x");
+        eq(Day2.tilingWays(5, new int[]{1, 2}), 8L, "stairs 5");
+        for (int L = 0; L <= 15; L++) eq(Day2.tilingWays(L, new int[]{1, 3}), waysOrdered(L, new int[]{1, 3}), "ordered L=" + L);
+        pattern("P25x");
+        for (int it = 0; it < 1500; it++) { int n = ri(1, 9); long[] pg = la(n, 1, 9), jy = la(n, 0, 9); long T = ri(1, 9); long best = -1;
+            for (int m = 0; m < 1 << n; m++) { if (Integer.bitCount(m) < n / 2) continue; boolean ok = true; long s = 0;
+                for (int i = 0; i < n; i++) if ((m >> i & 1) == 1) { s += jy[i]; if (pg[i] > T && i + 1 < n && (m >> (i + 1) & 1) == 1) ok = false; }
+                if (ok) best = Math.max(best, s); }
+            eq(Day2.bestBooks(pg, jy, T), best, "books random"); }
+        pattern("P28x");
+        long[] small = {1, 2, 4, 8, 17};
+        for (int N = 0; N <= 4; N++) eq(Day2.countMod4(N), small[N], "mod4 N=" + N);
+        for (int N = 0; N <= 10; N++) eq(Day2.countMod4(N), mod4Brute(N, 0, 0), "mod4 brute N=" + N);
         pattern("P29");
         for (int it = 0; it < 2000; it++) {
             int Rr = ri(1, 4), C = ri(1, 4); long[][] snow = new long[Rr][C]; boolean[][] icy = new boolean[Rr][C]; long T = ri(0, 6);
@@ -494,7 +673,10 @@ public class Tests {
         pattern("P34");
         eq(Day2.countCuts("abba"), 2L, "abba"); eq(Day2.countCuts("aa"), 1L, "aa");
         for (int it = 0; it < 1500; it++) { String s = rsFrom(ri(1, 11), "aeb"); eq(Day2.countCuts(s), cutsBrute(s, 0, false), "random " + s); }
-        for (int n = 0; n <= 20; n++) eq(Day2.groupsOfTwoOrMore(n), groupsBrute(n), "groups n=" + n);
+        for (int it = 0; it < 2000; it++) {
+            int[] a = ia(ri(0, 12), 1, 4);
+            eq(Day2.bellSplits(a), bellsBrute(a, 0), "bells random");
+        }
 
         pattern("P35");
         for (int it = 0; it < 600; it++) {
@@ -514,6 +696,15 @@ public class Tests {
             eq(Day2.countGappedPicks(n, M, G), c, "random");
         }
 
+        pattern("P22x");
+        eq(Day2.minCostClimbing(new long[]{10, 15, 20}), 15L, "LC 746 sample");
+        for (int it = 0; it < 1000; it++) { long[] c = la(ri(2, 10), 0, 9); eq(Day2.minCostClimbing(c), climbBrute(c, 0) < climbBrute(c, 1) ? climbBrute(c, 0) : climbBrute(c, 1), "climb random"); }
+        pattern("P35x");
+        eq(Day2.matrixChain(new int[]{40, 20, 30, 10, 30}), 26000L, "mcm sample");
+        for (int it = 0; it < 500; it++) { int[] d = ia(ri(2, 7), 1, 9); eq(Day2.matrixChain(d), mcmBrute(d, 0, d.length - 2), "mcm random"); }
+        pattern("P36x");
+        eq(Day2.diceWays(2, 6, 7), 6L, "dice sample");
+        for (int it = 0; it < 500; it++) { int n = ri(1, 5), k = ri(1, 6), tg = ri(1, 25); eq(Day2.diceWays(n, k, tg), diceBrute(n, k, tg), "dice random"); }
         pattern("P37");
         for (int it = 0; it < 1500; it++) {
             int n = ri(1, 10); long[] a = la(n, 0, 20); long best = 0;
@@ -672,7 +863,32 @@ public class Tests {
         for (int j = i + 2; j <= s.length(); j++) { String t = s.substring(i, j); if (new StringBuilder(t).reverse().toString().equals(t)) c += cutsBrute(s, j, false); }
         return c;
     }
-    static long groupsBrute(int n) { if (n == 0) return 1; long c = 0; for (int g = 2; g <= n; g++) c += groupsBrute(n - g); return c; }
+    static long waysOrdered(int L, int[] s) { if (L == 0) return 1; long c = 0; for (int x : s) if (x <= L) c += waysOrdered(L - x, s); return c; }
+    static long mod4Brute(int N, int len, int cost) {
+        if (len == N) return cost % 4 == 0 ? 1 : 0;
+        long c = mod4Brute(N, len + 1, cost + 1) + mod4Brute(N, len + 1, cost);
+        if (cost % 4 != 3) c += mod4Brute(N, len + 1, cost);
+        return c;
+    }
+    static long climbBrute(long[] c, int i) { if (i >= c.length) return 0; return c[i] + Math.min(climbBrute(c, i + 1), climbBrute(c, i + 2)); }
+    static long mcmBrute(int[] d, int l, int r) { if (l == r) return 0; long b = Long.MAX_VALUE;
+        for (int k = l; k < r; k++) b = Math.min(b, mcmBrute(d, l, k) + mcmBrute(d, k + 1, r) + (long) d[l] * d[k + 1] * d[r + 1]); return b; }
+    static long diceBrute(int n, int k, int t) { if (n == 0) return t == 0 ? 1 : 0; long c = 0; for (int f = 1; f <= k; f++) if (f <= t) c += diceBrute(n - 1, k, t - f); return c; }
+    static int treeDist(int n, int[][] e, int a, int b) {
+        int[] d = new int[n]; Arrays.fill(d, -1); d[a] = 0; ArrayDeque<Integer> q = new ArrayDeque<>(); q.add(a);
+        while (!q.isEmpty()) { int x = q.poll(); for (int[] y : e) for (int s = 0; s < 2; s++) if (y[s] == x && d[y[1 - s]] < 0) { d[y[1 - s]] = d[x] + 1; q.add(y[1 - s]); } }
+        return d[b];
+    }
+    static long bellsBrute(int[] a, int i) {
+        if (i == a.length) return 1;
+        long c = 0;
+        for (int j = i + 2; j <= a.length; j++) {
+            HashSet<Integer> s = new HashSet<>(); boolean ok = true;
+            for (int t = i; t < j; t++) ok &= s.add(a[t]);
+            if (ok) c += bellsBrute(a, j);
+        }
+        return c;
+    }
     static long cutBrute(int l, int r, ArrayList<Integer> cuts) {
         ArrayList<Integer> inside = new ArrayList<>(); for (int c : cuts) if (c > l && c < r) inside.add(c);
         if (inside.isEmpty()) return 0;
@@ -774,6 +990,18 @@ public class Tests {
             }
         }
 
+        pattern("P45x");
+        for (int it = 0; it < 800; it++) {
+            int n = ri(1, 10); int[][] e = randomTree(n); long[] got = Day3.sumOfDistances(n, e);
+            for (int v = 0; v < n; v++) { long s = 0; for (int u = 0; u < n; u++) s += treeDist(n, e, v, u); eq(got[v], s, "sum of distances"); }
+        }
+        pattern("P46x");
+        for (int it = 0; it < 300; it++) {
+            int n = ri(1, 30); int[][] e = randomTree(n); Day3.buildLca(n, e);
+            for (int q = 0; q < 20; q++) { int v = ri(0, n - 1), k = ri(0, 12); int want = v;
+                for (int s = 0; s < k && want >= 0; s++) want = Day3.par[want] >= 0 ? Day3.par[want] : -1;
+                eq(Day3.kthAncestor(v, k), want, "kth ancestor"); }
+        }
         pattern("P47");
         for (int it = 0; it < 1500; it++) {
             int n = ri(1, 12); int[] a = ia(n, 1, 12); int D = ri(0, 4);
@@ -795,6 +1023,22 @@ public class Tests {
             eq(pairs, want, "count < K"); eq(best, wantBest, "max xor");
         }
 
+        pattern("P41x");
+        eq(Day3.networkDelay(4, new int[][]{{2, 1, 1}, {2, 3, 1}, {3, 4, 1}}, 2), 2L, "LC 743 sample 1");
+        eq(Day3.networkDelay(2, new int[][]{{1, 2, 1}}, 2), -1L, "LC 743 sample 3");
+        for (int it = 0; it < 800; it++) { int n = ri(1, 6); ArrayList<int[]> es = new ArrayList<>();
+            for (int u = 1; u <= n; u++) for (int v = 1; v <= n; v++) if (u != v && R.nextInt(3) == 0) es.add(new int[]{u, v, ri(0, 9)});
+            int k = ri(1, n); long[] d = new long[n + 1]; Arrays.fill(d, Long.MAX_VALUE / 4); d[k] = 0;
+            for (int r = 0; r < n; r++) for (int[] e : es) if (d[e[0]] + e[2] < d[e[1]]) d[e[1]] = d[e[0]] + e[2];
+            long w = 0; for (int v = 1; v <= n; v++) w = Math.max(w, d[v]);
+            eq(Day3.networkDelay(n, es.toArray(new int[0][]), k), w >= Long.MAX_VALUE / 8 ? -1L : w, "delay random"); }
+        pattern("P47x");
+        for (int it = 0; it < 1000; it++) { int[] a = ia(ri(0, 10), -5, 5); long c = 0;
+            for (int i = 0; i < a.length; i++) for (int j = i + 1; j < a.length; j++) if (a[i] > a[j]) c++;
+            eq(Day3.countInversions(a), c, "inversions"); }
+        pattern("P48x");
+        eq(Day3.maxXorPair(new int[]{3, 10, 5, 25, 2, 8}), 28, "LC 421 sample");
+        eq(Day3.pairsXorBelow(new int[]{1, 4, 2, 7}, 5), 2L, "xor below sample");
         pattern("P49");
         for (int it = 0; it < 1500; it++) {
             long[] a = la(ri(0, 9), -5, 9); int K = ri(1, 3);

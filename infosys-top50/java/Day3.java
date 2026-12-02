@@ -81,6 +81,31 @@ static long vipPass(int n, int[][] edges, long[] cost, int src, int dst) {
 static void relax(long[][] dist, PriorityQueue<long[]> pq, int v, int st, long nd) {
     if (nd < dist[v][st]) { dist[v][st] = nd; pq.add(new long[]{nd, v, st}); }
 }
+// Plain Dijkstra (LC 743): edges {u, v, w} with nodes 1..n; time for a signal from k to reach
+// every node, or -1.
+static long networkDelay(int n, int[][] times, int k) {
+    ArrayList<long[]>[] g = new ArrayList[n + 1];
+    for (int i = 0; i <= n; i++) g[i] = new ArrayList<>();
+    for (int[] t : times) g[t[0]].add(new long[]{t[1], t[2]});
+    long INF = Long.MAX_VALUE / 4;
+    long[] dist = new long[n + 1];
+    Arrays.fill(dist, INF);
+    dist[k] = 0;
+    PriorityQueue<long[]> pq = new PriorityQueue<>((x, y) -> Long.compare(x[0], y[0]));
+    pq.add(new long[]{0, k});
+    while (!pq.isEmpty()) {
+        long[] cur = pq.poll();
+        int v = (int) cur[1];
+        if (cur[0] > dist[v]) continue;
+        for (long[] e : g[v]) {
+            int w = (int) e[0];
+            if (dist[v] + e[1] < dist[w]) { dist[w] = dist[v] + e[1]; pq.add(new long[]{dist[w], w}); }
+        }
+    }
+    long worst = 0;
+    for (int v = 1; v <= n; v++) worst = Math.max(worst, dist[v]);
+    return worst >= INF ? -1 : worst;
+}
 //@end
 
 //@tpl P42
@@ -227,6 +252,21 @@ static long minRootCost(int n, int[][] edges, long[] A) {
     }
     return best;
 }
+// The classic rerooting question (LC 834): for every node, the sum of distances to all others.
+// Root 0 first; moving the root to child c brings sz[c] nodes 1 closer and n - sz[c] 1 farther.
+static long[] sumOfDistances(int n, int[][] edges) {
+    rootTree(n, edges, 0);
+    long[] sz = new long[n], ans = new long[n];
+    long[] down = new long[n];                          // sum of distances inside the subtree
+    for (int k = n - 1; k >= 0; k--) {
+        int v = order[k];
+        sz[v] += 1;
+        if (par[v] >= 0) { sz[par[v]] += sz[v]; down[par[v]] += down[v] + sz[v]; }
+    }
+    ans[0] = down[0];
+    for (int k = 1; k < n; k++) { int c = order[k]; ans[c] = ans[par[c]] - sz[c] + (n - sz[c]); }
+    return ans;
+}
 //@end
 
 //@tpl P46
@@ -262,6 +302,12 @@ static int lcaWithRoot(int r, int u, int v) {
     if (depth[y] > depth[best]) best = y;
     if (depth[z] > depth[best]) best = z;
     return best;
+}
+// k-th ancestor (LC 1483) from the same table: lift by the set bits of k. -1 if it does not exist.
+static int kthAncestor(int v, int k) {
+    if (k > depth[v]) return -1;
+    for (int j = 0; j < LOG; j++) if ((k >> j & 1) == 1) v = up[j][v];
+    return v;
 }
 //@end
 
@@ -302,6 +348,20 @@ static long[] bit;
 static void bitInit(int n) { bit = new long[n + 1]; }
 static void bitAdd(int i, long v) { for (i++; i < bit.length; i += i & -i) bit[i] += v; }
 static long bitSum(int i) { long s = 0; for (i++; i > 0; i -= i & -i) s += bit[i]; return s; }  // a[0..i]
+// Inversions (pairs i < j with a[i] > a[j]) with a Fenwick tree over compressed values.
+static long countInversions(int[] a) {
+    int[] sorted = a.clone();
+    Arrays.sort(sorted);
+    bitInit(a.length);
+    long inv = 0;
+    for (int i = 0; i < a.length; i++) {
+        int r = Arrays.binarySearch(sorted, a[i]);
+        while (r > 0 && sorted[r - 1] == a[i]) r--;   // first copy of a[i]
+        inv += i - bitSum(r);                           // earlier values that are bigger than a[i]
+        bitAdd(r, 1);
+    }
+    return inv;
+}
 //@end
 
 //@tpl P48
@@ -345,6 +405,18 @@ static long trieCountLess(int x, int K) {
         if (v == 0) return res;
     }
     return res;                                         // x ^ y == K is not counted
+}
+static int maxXorPair(int[] a) {                       // LC 421, a.length >= 1
+    trieInit(a.length);
+    int best = 0;
+    for (int i = 0; i < a.length; i++) { if (i > 0) best = Math.max(best, trieMaxXor(a[i])); trieAdd(a[i]); }
+    return best;
+}
+static long pairsXorBelow(int[] a, int K) {            // pairs i < j with (a[i] ^ a[j]) < K
+    trieInit(a.length);
+    long pairs = 0;
+    for (int x : a) { pairs += trieCountLess(x, K); trieAdd(x); }
+    return pairs;
 }
 //@end
 
