@@ -1,0 +1,111 @@
+<section class="chapter" id="dayof">
+<h1><span class="num">11</span>Friday morning and after</h1>
+
+<div class="grid2">
+<div class="card keep">
+<h3>Bag (pack on Thursday)</h3>
+<p>
+<input type="checkbox" data-k="bag-1"> 3 printed copies of the resume (the version you can defend)<br>
+<input type="checkbox" data-k="bag-2"> Original photo ID (Aadhaar or PAN) + a photocopy{{r:1yb225q}}<br>
+<input type="checkbox" data-k="bag-3"> Printout of the interview mail{{r:1ybovqs}}<br>
+<input type="checkbox" data-k="bag-4"> 2 passport photos (never asked for in reports, but cheap to carry){{r:1yb225q}}<br>
+<input type="checkbox" data-k="bag-5"> 2 pens; this recall sheet<br>
+<input type="checkbox" data-k="bag-6"> Wingspan username and password memorised<br>
+<input type="checkbox" data-k="bag-7"> Phone charged, power bank, water, a snack (waits of 1–3 hours)<br>
+<input type="checkbox" data-k="bag-8"> Formal or smart-casual clothes; no laptop needed{{r:1yft0da}}</p>
+</div>
+<div class="card keep">
+<h3>Morning timeline</h3>
+<table class="compact">
+<tbody>
+<tr><td class="n">06:15</td><td>Wake, breakfast. No new material.</td></tr>
+<tr><td class="n">07:15</td><td>Leave. Hinjawadi traffic is slow in the morning; give it margin.</td></tr>
+<tr><td class="n">08:30</td><td>At SDB-6 security. Show the mail and ID.</td></tr>
+<tr><td class="n">09:00 →</td><td>Wait to be called. Read only the recall sheet. Use the toilet before your name comes up.</td></tr>
+</tbody>
+</table>
+<h3>In the room</h3>
+<ul class="small">
+<li>Greet, sit when asked, put the resume copy on the table.</li>
+<li>Before coding: "May I take 3 minutes to read both problems?"</li>
+<li>Ask for rough paper. Write before you speak on paper questions.</li>
+<li>Think aloud; interviewers can't credit reasoning they can't hear.</li>
+<li>Stuck? "Let me start with the brute force and then improve it."</li>
+<li>Don't know? "I haven't used that. Here's how I'd reason about it." Never bluff: interviewers said they can tell.{{r:1y06ckg}}</li>
+<li>If the interviewer is distracted or on the phone, keep your pace. It happened to others and says nothing about you.{{r:1yderem,1xz9wlc}}</li>
+</ul>
+</div>
+</div>
+
+<div class="card keep" style="border:1.2pt solid var(--ink)">
+<h2 style="margin-top:0;border:0">Recall sheet (read this in the waiting room)</h2>
+<div class="grid3 small">
+<div>
+<h4>Wingspan</h4>
+<ul>
+<li>Read both · sample by hand · rule in one line · edge cases · code · run samples · submit.</li>
+<li>Brute force first if stuck after 3 min.</li>
+<li><code>long</code> for sums; <code>x % 2 != 0</code> for odd; <code>Integer.compare</code>.</li>
+<li>Say: pattern, why, cost, edge case.</li>
+</ul>
+<h4>Greedy keys</h4>
+<ul>
+<li>Intervals: sort by <strong>end</strong> (count) or <strong>start</strong> (merge).</li>
+<li>Fractional: value/weight. 0/1: DP.</li>
+<li>Deadlines: by deadline + min-heap.</li>
+<li>Pairing: sort, two pointers.</li>
+<li>Best-so-far changes: heap ("regret").</li>
+<li>Proof: exchange argument.</li>
+</ul>
+</div>
+<div>
+<h4>SQL</h4>
+<ul>
+<li>2nd: <code>MAX(..) WHERE sal &lt; (SELECT MAX..)</code>.</li>
+<li>N-th: <code>DENSE_RANK() OVER (ORDER BY sal DESC)</code>, filter outside.</li>
+<li>Per dept: <code>PARTITION BY dept_id</code>.</li>
+<li>ROW_NUMBER 1,2,3,4 · RANK 1,2,2,4 · DENSE 1,2,2,3.</li>
+<li>WHERE before GROUP BY; HAVING after.</li>
+<li>Anti-join: LEFT JOIN … IS NULL / NOT EXISTS.</li>
+<li><code>COALESCE(a,'x')</code>; NOT IN with NULL → nothing.</li>
+</ul>
+<h4>DBMS</h4>
+<ul>
+<li>2NF: no partial dependency · 3NF: no transitive · BCNF: every determinant a key.</li>
+<li>ACID. DELETE (DML, WHERE, rollback) / TRUNCATE (DDL, fast) / DROP.</li>
+</ul>
+</div>
+<div>
+<h4>Java</h4>
+<ul>
+<li>HashMap: 16 buckets, 0.75, resize ×2, treeify at 8 when table ≥ 64.</li>
+<li>Interface: default/static (8), private (9); class wins; <code>A.super.m()</code>.</li>
+<li><code>A a = new B()</code>: A's methods, B's code.</li>
+<li>finally's return wins. finalize deprecated (18).</li>
+<li>Singleton: holder / enum / DCL + volatile.</li>
+<li>volatile ≠ atomic.</li>
+</ul>
+<h4>Spring and HR</h4>
+<ul>
+<li>Constructor injection · <code>@Transactional</code> fails on self-call, private, checked.</li>
+<li>401 = who are you · 403 = not allowed.</li>
+<li>Intro: CHARUSAT 2025 → TCS Dec 2025 → faculty → SB + Angular → capstone → projects → SP.</li>
+<li>Leaving TCS: training role ended, want to build. No pay talk.</li>
+</ul>
+</div>
+</div>
+</div>
+
+<h2>After the interview</h2>
+<div class="grid2">
+<div class="card keep">
+<h3>When results come</h3>
+<p>November offers mostly came <strong>4–5 days</strong> after the interview (SP L1 27 Nov → 1 Dec at this campus; DSE 26 Nov → 30 Nov).{{r:1ycq6mq,1y9d4ua,1y3hnu7}} Rejections and "Decision pending" often dragged on for weeks.{{r:1y3irb3,1ycmne6}} A request for documents (marksheets) after the interview was common but is not a guarantee.{{r:1ybtn7h}}</p>
+<p class="small">Candidates also read their status in the careers portal through the browser's network tab before mails arrived; statuses seen include "Selected for offer" and "Decision pending".{{r:1y7buoq,1y20zim}}</p>
+</div>
+<div class="card keep">
+<h3>If it doesn't work out</h3>
+<p>Reports on the cooling period contradict each other: one Talent Acquisition reply said 3 months from the test date, another 3 months from the rejection date.{{r:1y1rpl8,1yarcmt}} Your 6 Dec work still counts for other drives. Write down every question you were asked the same evening, while you remember them.</p>
+</div>
+</div>
+</section>

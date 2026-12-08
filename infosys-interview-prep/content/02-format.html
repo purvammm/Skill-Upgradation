@@ -1,0 +1,97 @@
+<section class="chapter" id="format">
+<h1><span class="num">1</span>What the interview looks like</h1>
+<p class="lede">This section is a synthesis of 67 r/infosys threads from 18 Nov to 8 Dec 2026, read in full. Panels differ a lot, so read it as "what usually happens", not as a script.</p>
+
+<h2>The hour, step by step</h2>
+<table class="compact keep">
+<thead><tr><th style="width:22mm">When</th><th>What happens</th><th style="width:52mm">What to do</th></tr></thead>
+<tbody>
+<tr><td>Arrival</td><td>Wait in a lobby; names are called one at a time. At Pune about 4 panels ran in parallel, each with its own style, and each candidate took about an hour.{{r:1y06ckg,1ycq6mq}} Delays are common.{{r:1ycgjbl}}</td><td>Read the recall sheet (§11) and nothing new.</td></tr>
+<tr><td>0–3 min</td><td>Name check against the system. Some interviewers ask whether you know the role, or ask you to rate your DSA out of 10.{{r:1yaslm3,1y86jqk,1yas146}}</td><td>Rate yourself honestly (7/10 is safe); the next question will test the number.</td></tr>
+<tr><td>3–35 min</td><td><strong>Wingspan:</strong> on the interviewer's laptop, log in with <em>your</em> credentials. Usually 2 problems, solve any 1. Time limits reported: 20, 20–25, 25–30, 30, 30–45 min. Some interviewers leave the room.{{r:1y24hy3,1y1r2wx,1yf1ugr,1y69wk4}}</td><td>Use the 25-minute routine in section 3. Do not spend 15 minutes choosing: one interviewer was annoyed by that.{{r:1y6x0si}}</td></tr>
+<tr><td>After coding</td><td>A selfie with you and the screen, and/or screenshots of the code and test results. Commenters say it only proves you took the test in person; it says nothing about the result.{{r:1xz9wlc,1y7buoq}} You may be asked to explain the code, the complexity or a better approach.{{r:1yasm8o,1y7k1t6}}</td><td>Explain: pattern, why it works, time and space, one edge case.</td></tr>
+<tr><td>35–60 min</td><td>Technical discussion: SQL (often on paper), DSA on paper (merge BSTs, queue from stacks, Dijkstra), Java/OOP, DBMS, sometimes OS/CN, your projects. Some sessions were mostly resume questions; others ignored the resume entirely.{{r:1y1r2wx,1yc1avu,1yasm8o,1y86jqk}}</td><td>Ask for rough paper. Think aloud. If you don't know, say so and reason from what you do know.</td></tr>
+<tr><td>End</td><td>"Any questions?" Several candidates asked for feedback and got it.</td><td>Ask one role question and one feedback question (§10).</td></tr>
+</tbody>
+</table>
+
+<div class="grid2">
+<div class="card keep">
+<h3>DSE or SP L1: what candidates report</h3>
+<ul>
+  <li>The mail usually says only "SP/DSE".{{r:1y4dnwg,1yderem}} One full solve in the assessment gets an SP L1-track interview; the Wingspan result and the discussion then map you to <strong>SP L1</strong>, <strong>DSE</strong> or a rejection. These are candidates' claims, not an Infosys statement.{{r:1y89btt}}</li>
+  <li>L2 needs a second same-day round on system design and deep stack knowledge. Pune did this for L2 candidates on 4 Dec.{{r:1yd6xlp}} Expect one round.{{r:1y13mzj}}</li>
+  <li>"1 full solve + an average technical round" usually ended at DSE.{{r:1y6x0si,1yb5hah}} The SP L1 reports combine a fast clean solve with a deep project discussion.{{r:1ycq6mq,1y24hy3}}</li>
+</ul>
+</div>
+<div class="card keep">
+<h3>Offers reported for this drive</h3>
+<table class="compact">
+<thead><tr><th>Role</th><th>CTC reported</th><th>Joining reported</th></tr></thead>
+<tbody>
+<tr><td>DSE</td><td>Rs 6.25 LPA + Rs 75,000 joining bonus{{r:1y54w0v}}{{w:ctc-notice}}</td><td>18 Jan 2027, Mysore{{r:1y3hnu7,1y9d4ua}}</td></tr>
+<tr><td>SP L1</td><td>Rs 10 LPA + Rs 1 lakh bonus{{r:1y54w0v}}</td><td>7 Dec 2026 or 1 Feb 2027{{r:1y4hzqt,1ycq6mq}}</td></tr>
+<tr><td>SP L2 / L3</td><td>Rs 16 / 21 LPA{{r:1y54w0v}}</td><td>Off-campus L3 is rare{{r:1y89btt}}</td></tr>
+</tbody>
+</table>
+<p class="small">Training is at the Mysore campus and is described as strict; streams are assigned, with some choice after a pre-test.{{r:1ycq6mq,1y6x0si}}</p>
+</div>
+</div>
+
+<div class="keep">
+<h2>What they asked, by topic</h2>
+<p>Counts are the number of separate reports that mention the topic in the 67 threads. They show where the time goes; they are not a syllabus.</p>
+<table class="compact">
+<thead><tr><th>Topic</th><th class="n">Reports</th><th>Typical questions</th><th>For you</th></tr></thead>
+<tbody>
+<tr><td><strong>SQL</strong></td><td class="n">~21 of 30</td><td>2nd / N-th highest salary; N-th highest per department; ROW_NUMBER vs RANK vs DENSE_RANK; joins + GROUP BY + HAVING; COALESCE; "which is faster?"{{r:1y1r2wx,1yas146,1yderem}}</td><td><span class="tag must">Must</span> You taught PL/SQL.</td></tr>
+<tr><td>Window functions</td><td class="n">8</td><td>Asked by name, or needed for "top N per group".{{r:1xze28h,1yderem}}</td><td><span class="tag must">Must</span></td></tr>
+<tr><td>Joins on 2–3 tables</td><td class="n">7</td><td>Daily / product / region sales; employees with no orders; LEFT vs RIGHT output.{{r:1yb5hah,1xz9wlc}}</td><td><span class="tag must">Must</span></td></tr>
+<tr><td>HashMap internals</td><td class="n">6</td><td>Buckets, collisions, load factor and its default, resize, <code>get()</code> cost, why a red-black tree.{{r:1y6x0si,1ycgph0,1yd6xlp}}</td><td><span class="tag must">Must</span></td></tr>
+<tr><td>Dijkstra / shortest path</td><td class="n">5</td><td>Explain with a full dry run, or write pseudocode from node 0 to all.{{r:1y7j5kj,1yasm8o}}</td><td><span class="tag must">Must</span></td></tr>
+<tr><td>Quick sort / merge sort</td><td class="n">5</td><td>Explain with a picture, give complexities, sometimes code it.{{r:1xze28h,1yd6xlp}}</td><td><span class="tag must">Must</span></td></tr>
+<tr><td>REST, HTTP methods</td><td class="n">5 + 4</td><td>POST vs PUT vs PATCH; can GET have a body; 401 vs 403; how front end and back end talk.{{r:1y24hy3,1yc1j5v,1yd6xlp}}</td><td><span class="tag must">Must</span> You taught it.</td></tr>
+<tr><td>OOP pillars, interface vs abstract, diamond</td><td class="n">4 + 3 + 2</td><td><code>A obj = new B()</code>; multiple inheritance via interfaces; runtime vs compile-time polymorphism.{{r:1y6p2wo,1ybtbnv,1ycq6mq}}</td><td><span class="tag must">Must</span></td></tr>
+<tr><td>Git</td><td class="n">7</td><td>Steps to push to main (on paper); rebase; cherry-pick; revert vs reset; merge conflicts.{{r:1y86jqk,1ybtbnv,1ycgjbl}}</td><td><span class="tag should">Should</span></td></tr>
+<tr><td>SOLID, design patterns, LLD</td><td class="n">4 + 4</td><td>Factory; Strategy; Singleton; design an ATM with a class diagram.{{r:1yc1avu,1yf1ugr}}</td><td><span class="tag should">Should</span></td></tr>
+<tr><td>DBMS theory</td><td class="n">3–4 each</td><td>Normalisation, 3NF/BCNF; ACID; indexes and B-trees; CAP theorem; DELETE vs TRUNCATE.{{r:1ycm6mx,1y7k1t6,1yc1j5v}}</td><td><span class="tag should">Should</span></td></tr>
+<tr><td>OS</td><td class="n">~7</td><td>Process vs thread, semaphore, deadlock, scheduling, thrashing, page faults.{{r:1y06ckg,1ye7ecn,1ybqyu9}}</td><td><span class="tag should">Should</span></td></tr>
+<tr><td>CN</td><td class="n">~6</td><td>OSI, TCP vs UDP, DNS, IP, HTTPS, NAT, firewall.{{r:1ybqyu9,1ybtbnv}}</td><td><span class="tag should">Should</span></td></tr>
+<tr><td>Spring Boot depth</td><td class="n">~4</td><td>DI, profiles, <code>@Transactional</code>, microservices vs monolith, "write API gateway code".{{r:1yd6xlp,1y06ckg,1ycgjbl}}</td><td><span class="tag must">Must</span> It is on your resume.</td></tr>
+<tr><td>React</td><td class="n">8</td><td>Only when React was on the resume.</td><td><span class="tag also">Also</span> Keep React off your resume.</td></tr>
+<tr><td>AI: RAG, embeddings</td><td class="n">8</td><td>Only when AI work was on the resume, but then in depth.{{r:1y24hy3,1y7j5kj,1y86jqk}}</td><td><span class="tag should">Should</span> Your research projects invite it.</td></tr>
+<tr><td>Puzzles</td><td class="n">0</td><td>None reported in any thread.</td><td>Skip.</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="grid2">
+<div class="card keep">
+<h3>Ex-TCS candidates: what they were asked</h3>
+<ul>
+  <li><strong>Pune Hinjewadi, 27 Nov, SP L1 offer.</strong> 6 months as an Assistant System Engineer. Asked why he resigned, what challenges he faced, how ILP went, which TCS project he joined; his proudest project in detail and his role in it; whether he knows AI/ML and why Java over Python; the Java diamond problem; his research paper. Feedback: strong DSA, but go deeper on development and don't rely on AI-built projects.{{r:1ycq6mq}}</li>
+  <li><strong>Kolkata, 25 Nov, later a DSE offer.</strong> At the end the interviewer spent 5–7 minutes advising him to think before leaving TCS, because Infosys training is strict.{{r:1y6x0si}}</li>
+  <li><strong>Hyderabad, 2 Dec, experienced candidates.</strong> Current package, why the internship was missing from the resume, other offers, notice period. One was told that previous work experience is not weighed; DSA and CS fundamentals are.{{r:1yas146,1yasm8o,1yc33tk}}</li>
+</ul>
+</div>
+<div class="card keep">
+<h3>Feedback interviewers gave at the end</h3>
+<table class="compact">
+<thead><tr><th>Theme</th><th class="n">×</th></tr></thead>
+<tbody>
+<tr><td>Strengthen fundamentals, go deeper</td><td class="n">6</td></tr>
+<tr><td>Improve communication</td><td class="n">3</td></tr>
+<tr><td>Learn basic system design</td><td class="n">2</td></tr>
+<tr><td>SQL weak or not optimised</td><td class="n">2</td></tr>
+<tr><td>Development and projects (front end / back end flow)</td><td class="n">2</td></tr>
+<tr><td>Revise the skills on your own resume</td><td class="n">2</td></tr>
+</tbody>
+</table>
+<p class="small">Feedback did not predict the outcome: critical feedback came before both ex-TCS offers.{{r:1ycq6mq,1y6x0si}}</p>
+</div>
+</div>
+
+<div class="callout warn keep">
+<p><strong>Pune notes.</strong> A Pune interview for 9 Dec (after a 6 Dec test) was cancelled by mail "due to unavoidable circumstances" and is being rescheduled, so check your inbox and spam folder on Wed and Thu.{{r:1yfw1mj}} One Pune interviewer reportedly took only Python candidates.{{r:1ybtbnv}} An L2 candidate at Pune got Spring Boot profiles, <code>@Transactional</code>, Streams, 401 vs 403 and merge conflicts.{{r:1yd6xlp}}</p>
+</div>
+</section>

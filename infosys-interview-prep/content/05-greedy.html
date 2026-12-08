@@ -1,0 +1,345 @@
+<section class="chapter" id="greedy">
+<h1><span class="num">4</span>Greedy algorithms</h1>
+<p class="lede">A Pune candidate who spoke to 30+ others wrote that most Wingspan interview problems were arrays or strings solved with greedy or simple approaches, and a commenter called two pointers, sliding window and greedy "most important".{{r:1y06ckg}} One SP L1 candidate was also asked to explain fractional knapsack.{{r:1y24hy3}}</p>
+
+<div class="grid2">
+<div class="card keep">
+<h3>What greedy means</h3>
+<p>At each step take the choice that looks best now and never undo it. It is correct only when two things hold:</p>
+<ol>
+  <li><strong>Greedy-choice property:</strong> some optimal answer starts with the greedy choice.</li>
+  <li><strong>Optimal substructure:</strong> after that choice, what is left is the same problem, smaller.</li>
+</ol>
+<p>Typical cost: O(n log n) for the sort plus O(n) for the pass, or O(n log n) with a heap.</p>
+<h3>How to prove it out loud</h3>
+<p><strong>Exchange argument</strong> (use this one): "Take any optimal answer. If its first pick is not my greedy pick <em>g</em>, swap that pick for <em>g</em>. Because <em>g</em> [ends earliest / is cheapest / is largest], the answer stays valid and is no worse. Repeat for every step, so greedy is optimal."</p>
+<p><strong>Stays ahead:</strong> "After k steps, greedy has reached at least as far as any other strategy" (Jump Game, gas station).</p>
+</div>
+<div class="card keep">
+<h3>When greedy is wrong</h3>
+<table class="compact">
+<tbody>
+<tr><td>0/1 knapsack, cap 50, items (value, weight) (60,10) (100,20) (120,30)</td><td>Best ratio first takes 60 + 100 = 160 and the 30 kg item no longer fits. Best is 100 + 120 = 220. Use DP. (The <em>fractional</em> version is greedy: 240.)</td></tr>
+<tr><td>Coins {1, 3, 4}, amount 6</td><td>Largest first: 4+1+1 = 3 coins. Best: 3+3 = 2. Use DP (G17).</td></tr>
+<tr><td>Intervals, shortest first: [1,5] [4,7] [6,10]</td><td>Picks [4,7], which blocks both others: 1. Best: [1,5] and [6,10] = 2.</td></tr>
+<tr><td>Intervals, earliest start: [1,10] [2,3] [4,5]</td><td>Picks [1,10]: 1. Best: 2. Sort by <strong>end</strong>.</td></tr>
+</tbody>
+</table>
+<p><strong>Rule of thumb:</strong> try to break your greedy with a 3-item example for 2 minutes. If you can't, code it. If you can, it is usually DP. If the best choice depends on what you've already passed, use a <strong>heap</strong> (G06, G21, G27).</p>
+</div>
+</div>
+
+<h2>Which sort key: the summary table</h2>
+<table class="compact keep">
+<thead><tr><th>Card</th><th>Problem</th><th>Rule</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>G01</td><td>Most non-overlapping intervals</td><td>Sort by end; keep if start ≥ last end</td><td>n log n</td></tr>
+<tr><td>G02</td><td>Fewest arrows / points</td><td>Sort by end; new arrow at the end when start &gt; arrow</td><td>n log n</td></tr>
+<tr><td>G03</td><td>Merge intervals</td><td>Sort by start; extend the last one while it overlaps</td><td>n log n</td></tr>
+<tr><td>G04</td><td>Rooms / platforms</td><td>Sort starts and ends separately; sweep</td><td>n log n</td></tr>
+<tr><td>G05</td><td>Fractional knapsack</td><td>Value per weight, highest first</td><td>n log n</td></tr>
+<tr><td>G06</td><td>Job sequencing (deadlines, profit)</td><td>By deadline; min-heap of profits, drop the smallest when over</td><td>n log n</td></tr>
+<tr><td>G07</td><td>Unit tasks with breaks <span class="tag rep">Rep</span></td><td>Earliest deadline first, take if it still fits</td><td>n log n</td></tr>
+<tr><td>G08</td><td>Assign cookies (+ parity) <span class="tag rep">Rep</span></td><td>Sort both; smallest cookie that fits the least greedy child</td><td>n log n</td></tr>
+<tr><td>G09</td><td>Jump Game I / II</td><td>Track the farthest reach; BFS levels</td><td>n</td></tr>
+<tr><td>G10</td><td>Gas station</td><td>Reset the start when the tank goes negative</td><td>n</td></tr>
+<tr><td>G11</td><td>Candy</td><td>Left pass, then right pass with max</td><td>n</td></tr>
+<tr><td>G12</td><td>Boats (≤ 2 per boat)</td><td>Sort; pair the lightest with the heaviest</td><td>n log n</td></tr>
+<tr><td>G13</td><td>Two-city scheduling</td><td>Sort by cost A − cost B</td><td>n log n</td></tr>
+<tr><td>G14</td><td>Partition labels</td><td>Last index of each letter; cut when i reaches it</td><td>n</td></tr>
+<tr><td>G15</td><td>Stock I / II / parity <span class="tag rep">Rep</span></td><td>Min so far / every rise / min odd and min even so far</td><td>n</td></tr>
+<tr><td>G16</td><td>Lemonade change</td><td>For 20, give 10+5 before 5+5+5</td><td>n</td></tr>
+<tr><td>G17</td><td>Coins: greedy vs DP</td><td>Greedy only for canonical systems</td><td>n·A</td></tr>
+<tr><td>G18</td><td>Remove K digits</td><td>Monotonic stack: pop bigger digits</td><td>n</td></tr>
+<tr><td>G19</td><td>Largest number</td><td>Order a before b if a+b &gt; b+a</td><td>n log n</td></tr>
+<tr><td>G20</td><td>Task scheduler</td><td>(maxF − 1)(n + 1) + #max, at least the task count</td><td>n</td></tr>
+<tr><td>G21</td><td>Connect ropes / Huffman</td><td>Min-heap: join the two smallest</td><td>n log n</td></tr>
+<tr><td>G22</td><td>Increasing from both ends <span class="tag rep">Rep</span></td><td>Take the smaller usable end; equal ends: longest run</td><td>n</td></tr>
+<tr><td>G23</td><td>Rs 5 notes, minimum change <span class="tag dec6">6 Dec</span></td><td>Need ⌈(Σr − C)/5⌉ change items; take the largest r</td><td>n log n</td></tr>
+<tr><td>G24</td><td>Resonance crystals <span class="tag dec6">6 Dec</span></td><td>Sort; max(A[i] − i) over the first K</td><td>n log n</td></tr>
+<tr><td>G25</td><td>Budget with a cooler bag <span class="tag rep">Rep</span></td><td>Cheapest first, in both cases</td><td>n log n</td></tr>
+<tr><td>G26</td><td>Three arrays, sum of spreads <span class="tag rep">Rep</span></td><td>Sort all three, match by index</td><td>n log n</td></tr>
+<tr><td>G27</td><td>Fewest refuelling stops</td><td>Max-heap of passed stations ("regret")</td><td>n log n</td></tr>
+</tbody>
+</table>
+<p class="small"><strong>Drill list for the timed mocks:</strong> G03, G06, G07, G10, G12, G13, G14, G18, G23, G24, G25, G27, W02, W03. Pick two at random, close this page, 25 minutes each.</p>
+
+<h2>Intervals</h2>
+
+<div class="prob">
+<h3><span class="pid">G01</span>Most non-overlapping intervals (activity selection) <span class="tag must">Must</span><span class="tag dec6">6 Dec</span><span class="tag classic">LC 435</span></h3>
+<div class="meta">"Count non-overlapping intervals" was reported from a 6 Dec morning paper in Bangalore.{{r:1yeeghe}}</div>
+<dl>
+<dt>Task</dt><dd>Keep as many intervals as possible with no two overlapping. LC 435 asks for the number to remove, which is n minus this.</dd>
+<dt>Sample</dt><dd><code>[[1,3],[1,2],[3,4]] → 2</code> (keep [1,2] and [3,4]).</dd>
+<dt>Idea</dt><dd>Sort by end. Keep an interval if it starts at or after the last kept end.</dd>
+<dt>Why</dt><dd>The interval that ends first leaves the most room. Swap it into any optimal answer in place of that answer's first interval: nothing new overlaps, and the count is the same.</dd>
+<dt>Trap</dt><dd>Ask whether touching ends ([1,2],[2,3]) count as overlapping. If they do, use <code>&gt;</code> instead of <code>&gt;=</code>.</dd>
+</dl>
+{{code:G01}}
+</div>
+
+<div class="prob">
+<h3><span class="pid">G02</span>Fewest arrows to burst balloons <span class="tag must">Must</span><span class="tag classic">LC 452</span></h3>
+<div class="meta">A variant of LC 452 was Q2 of a 2026 in-person paper.{{r:1y1r2wx}}</div>
+<dl>
+<dt>Task</dt><dd>Each balloon is a closed interval. One arrow at x bursts every balloon with s ≤ x ≤ e. Fewest arrows.</dd>
+<dt>Idea</dt><dd>Sort by end. Shoot at the first end; skip every balloon that starts at or before that point; the next one that starts after it needs a new arrow at its end.</dd>
+<dt>Why</dt><dd>The balloon ending first must be hit by some arrow at or before its end. Moving that arrow right to exactly its end hits everything it hit before, and possibly more.</dd>
+</dl>
+{{code:G02}}
+</div>
+
+<div class="grid2">
+<div class="prob">
+<h3><span class="pid">G03</span>Merge intervals <span class="tag must">Must</span><span class="tag classic">LC 56</span></h3>
+<dl>
+<dt>Idea</dt><dd>Sort by <strong>start</strong>. If the next one starts after the last merged end, start a new block; otherwise extend the end.</dd>
+<dt>Trap</dt><dd>Extend with <code>max</code>: [1,10] then [2,3] must stay [1,10].</dd>
+</dl>
+{{code:G03}}
+</div>
+<div class="prob">
+<h3><span class="pid">G04</span>Meeting rooms / railway platforms <span class="tag should">Should</span><span class="tag classic">LC 253</span></h3>
+<dl>
+<dt>Idea</dt><dd>The answer is the most intervals open at one moment. Sort starts and ends separately; sweep starts and release every room that ended before this start.</dd>
+<dt>Trap</dt><dd>Same-time end and start: meetings free the room (<code>&lt;=</code>); for the classic railway version a departing train still blocks (<code>&lt;</code>).</dd>
+</dl>
+{{code:G04}}
+</div>
+</div>
+
+<h2>Choosing items: ratio, deadlines, pairing</h2>
+
+<div class="prob">
+<h3><span class="pid">G05</span>Fractional knapsack <span class="tag must">Must</span><span class="tag rep">Asked to explain</span></h3>
+<div class="meta">An SP L1 candidate was asked to explain the approach, without code.{{r:1y24hy3}}</div>
+<dl>
+<dt>Task</dt><dd>Items have value and weight; you may take any fraction of an item; capacity W. Maximise value.</dd>
+<dt>Sample</dt><dd>values 60, 100, 120, weights 10, 20, 30, W = 50 → <strong>240</strong> (all of items 1 and 2, then 20/30 of item 3).</dd>
+<dt>Idea</dt><dd>Sort by value/weight, highest first; take whole items while they fit, then a fraction of the next.</dd>
+<dt>Why</dt><dd>If an optimal answer has some weight of a lower-ratio item while a higher-ratio item is not full, swapping that weight raises the value. So the best ratios are always filled first.</dd>
+<dt>Say</dt><dd>"0/1 knapsack is different: there you can't split items, greedy fails, and it's DP in O(n·W)."</dd>
+</dl>
+{{code:G05}}
+</div>
+
+<div class="prob">
+<h3><span class="pid">G06</span>Job sequencing with deadlines <span class="tag must">Must</span><span class="tag classic">GfG classic</span></h3>
+<dl>
+<dt>Task</dt><dd>Each job takes one unit of time and must finish by its deadline; each has a profit. Maximise total profit.</dd>
+<dt>Sample</dt><dd>deadlines 4, 1, 1, 1 and profits 20, 10, 40, 30 → 60 (jobs with 40 and 20).</dd>
+<dt>Idea</dt><dd>Go in deadline order and add each job. If you now hold more jobs than the current deadline allows, drop the least profitable one (min-heap).</dd>
+<dt>Why</dt><dd>The heap always holds a feasible set; dropping the smallest profit is the cheapest way to restore feasibility.</dd>
+<dt>Other way</dt><dd>Sort by profit descending and put each job in the latest free slot ≤ its deadline (O(n·D), or DSU).</dd>
+</dl>
+{{code:G06}}
+</div>
+
+<div class="prob">
+<h3><span class="pid">G07</span>Unit tasks with a forced break <span class="tag must">Must</span><span class="tag rep">Reported ×2</span></h3>
+<div class="meta">3 Dec and 4 Dec 2026 interviews; solved in 7 minutes by one candidate.{{r:1ybovqs,1ycj4wh}}</div>
+<dl>
+<dt>Task</dt><dd>Each task takes 1 minute and work starts at minute 1. After every k tasks you must rest 1 minute. Task i must finish by deadline[i]. Maximise the tasks finished on time.</dd>
+<dt>Sample</dt><dd><code>[2, 2, 4, 4], k = 2 → 3</code>: tasks end at minutes 1, 2, (rest at 3), 4, 5; the 4th would end at 5 &gt; 4.</dd>
+<dt>Idea</dt><dd>The j-th task you do ends at <code>j + (j − 1) / k</code> no matter which task it is. Sort deadlines and take each task if the next finishing time fits.</dd>
+<dt>Why</dt><dd>All tasks are worth 1 and take one slot, so doing them in deadline order is never worse; a task that doesn't fit its slot now would only fit a later, worse slot.</dd>
+</dl>
+{{code:G07}}
+</div>
+
+<div class="prob">
+<h3><span class="pid">G08</span>Assign cookies, and the same-parity version <span class="tag must">Must</span><span class="tag rep">Reported, Kolkata</span><span class="tag classic">LC 455</span></h3>
+<div class="meta">Kolkata, 25 Nov 2026: cookie must be big enough <em>and</em> have the same parity as the appetite; n up to 1e5; 11/12 passed.{{r:1y6x0si}}</div>
+<dl>
+<dt>Idea</dt><dd>Sort both lists. Walk cookies from small to large; give the cookie to the least greedy unfed child if it is big enough. For the parity version, split both lists into odd and even and solve each half separately.</dd>
+<dt>Why</dt><dd>Feeding the least greedy child with the smallest cookie that works never wastes a bigger cookie that a greedier child might need.</dd>
+</dl>
+{{code:G08}}
+</div>
+
+<div class="grid2">
+<div class="prob">
+<h3><span class="pid">G12</span>Boats to save people <span class="tag should">Should</span><span class="tag classic">LC 881</span></h3>
+<dl>
+<dt>Idea</dt><dd>Sort. The heaviest person always takes a boat now; add the lightest if they fit together.</dd>
+<dt>Why</dt><dd>If the heaviest can share with anyone, they can share with the lightest.</dd>
+</dl>
+{{code:G12}}
+</div>
+<div class="prob">
+<h3><span class="pid">G13</span>Two-city scheduling <span class="tag should">Should</span><span class="tag classic">LC 1029</span></h3>
+<dl>
+<dt>Idea</dt><dd>Sort people by <code>costA − costB</code>. The first half (who save most by going to A) go to A; the rest to B.</dd>
+<dt>Sample</dt><dd><code>[[10,20],[30,200],[400,50],[30,20]] → 110</code>.</dd>
+</dl>
+{{code:G13}}
+</div>
+</div>
+
+<div class="prob">
+<h3><span class="pid">G25</span>Shop budget with a cooler bag <span class="tag should">Should</span><span class="tag rep">Reported</span></h3>
+<div class="meta">On-campus Chennai interview, 23 Oct 2026, 11/12 passed.{{r:1yb5hah}}</div>
+<dl>
+<dt>Task</dt><dd>Items have prices and are normal or frozen. Budget B. If you buy any frozen item you also pay a one-time bag cost. Maximise the number of items.</dd>
+<dt>Idea</dt><dd>Two cases. Without the bag: cheapest normal items first. With the bag: budget B − bag, cheapest of all items first. Answer = the larger count.</dd>
+<dt>Why</dt><dd>For a count, cheapest-first is optimal in each case; if the second case happens to pick no frozen item it only wasted the bag, so it can never beat the first case wrongly.</dd>
+</dl>
+{{code:G25}}
+</div>
+
+<div class="prob">
+<h3><span class="pid">G26</span>Three arrays, minimise the sum of spreads <span class="tag should">Should</span><span class="tag rep">Reported</span></h3>
+<div class="meta">Hyderabad, 2 Dec 2026.{{r:1yas146}}</div>
+<dl>
+<dt>Task</dt><dd>Three arrays of length n. n times, take one unused element from each and add max − min of the three. Minimise the total.</dd>
+<dt>Idea</dt><dd>Sort each array and match the i-th smallest of all three.</dd>
+<dt>Why</dt><dd>max − min of a triple equals half of |a−b| + |b−c| + |a−c|. Each pairwise sum is smallest when both arrays are matched in sorted order, and matching all three by rank does that for all three pairs at once.</dd>
+</dl>
+{{code:G26}}
+</div>
+
+<h2>Reach and sweep</h2>
+
+<div class="prob">
+<h3><span class="pid">G09</span>Jump Game I and II <span class="tag must">Must</span><span class="tag classic">LC 55, 45</span></h3>
+<dl>
+<dt>Idea</dt><dd>I: keep the farthest index reachable; if you stand beyond it, you're stuck. II: think of BFS levels; when you reach the end of the current level, jump once and the new level ends at the farthest point seen.</dd>
+<dt>Sample</dt><dd><code>[2,3,1,1,4]</code>: reachable, 2 jumps. <code>[3,2,1,0,4]</code>: not reachable.</dd>
+</dl>
+{{code:G09}}
+</div>
+
+<div class="grid2">
+<div class="prob">
+<h3><span class="pid">G10</span>Gas station <span class="tag should">Should</span><span class="tag classic">LC 134</span></h3>
+<dl>
+<dt>Idea</dt><dd>If total gas &lt; total cost, −1. Otherwise run once; when the tank goes negative at i, no start in [start, i] works, so start at i + 1.</dd>
+</dl>
+{{code:G10}}
+</div>
+<div class="prob">
+<h3><span class="pid">G11</span>Candy <span class="tag should">Should</span><span class="tag classic">LC 135</span></h3>
+<dl>
+<dt>Idea</dt><dd>Left to right: more than the left neighbour if rated higher. Right to left: also more than the right neighbour, keeping the max.</dd>
+</dl>
+{{code:G11}}
+</div>
+</div>
+
+<div class="prob">
+<h3><span class="pid">G14</span>Partition labels <span class="tag should">Should</span><span class="tag classic">LC 763</span></h3>
+<dl>
+<dt>Idea</dt><dd>Record the last index of each letter. Extend the current part's end to the last index of every letter you see; when i reaches the end, cut.</dd>
+<dt>Sample</dt><dd><code>"ababcbacadefegdehijhklij" → [9, 7, 8]</code>.</dd>
+</dl>
+{{code:G14}}
+</div>
+
+<div class="prob">
+<h3><span class="pid">G15</span>Buy and sell: once, many times, and the parity rule <span class="tag must">Must</span><span class="tag rep">Reported ×3</span></h3>
+<div class="meta">Hyderabad 2 Dec, an unnamed venue 3 Dec, Pune 3 Dec 2026. One version: buy at an odd price, sell at an even one, or the reverse; 0 if no such profit.{{r:1yc33tk,1ybwx06,1yfxjpy}}</div>
+<dl>
+<dt>Idea</dt><dd>One trade: the best sell today uses the cheapest buy before today. Many trades: add every rise. Parity: keep the cheapest odd and the cheapest even price seen so far; an even price sells against the cheapest odd one, and the reverse.</dd>
+<dt>Trap</dt><dd>Buy must come before sell, so update the minimum after (or as) you use it. Ask whether "buy and sell the same day" is allowed.</dd>
+</dl>
+{{code:G15}}
+</div>
+
+<div class="grid2">
+<div class="prob">
+<h3><span class="pid">G16</span>Lemonade change <span class="tag also">Also</span><span class="tag classic">LC 860</span></h3>
+<dl><dt>Idea</dt><dd>Fives are more useful than tens, so for a 20 give 10 + 5 before 5 + 5 + 5.</dd></dl>
+{{code:G16}}
+</div>
+<div class="prob">
+<h3><span class="pid">G20</span>Task scheduler <span class="tag also">Also</span><span class="tag classic">LC 621</span></h3>
+<dl><dt>Idea</dt><dd>The most frequent task sets a frame of (maxF − 1) blocks of length n + 1, plus one slot for each task tied at maxF. If other tasks overflow the gaps, there is no idle time: the answer is the task count.</dd></dl>
+{{code:G20}}
+</div>
+</div>
+
+<div class="prob">
+<h3><span class="pid">G17</span>Coins: when greedy works and when it doesn't <span class="tag must">Must</span><span class="tag classic">LC 322</span></h3>
+<dl>
+<dt>Say</dt><dd>"Largest coin first is optimal for canonical systems like Indian currency; I checked every amount to 3,000 against DP. For arbitrary coins such as {1, 3, 4} it fails at 6, so I'd use DP: dp[a] = 1 + min dp[a − c]."</dd>
+</dl>
+{{code:G17}}
+</div>
+
+<h2>Order and stacks</h2>
+
+<div class="grid2">
+<div class="prob">
+<h3><span class="pid">G18</span>Remove K digits <span class="tag should">Should</span><span class="tag classic">LC 402</span></h3>
+<dl>
+<dt>Idea</dt><dd>A smaller digit earlier beats anything later, so pop bigger digits off a stack while you still may delete. Leftover deletions come off the end; strip leading zeros.</dd>
+<dt>Sample</dt><dd><code>"1432219", k = 3 → "1219"</code>; <code>"10200", 1 → "200"</code>.</dd>
+</dl>
+{{code:G18}}
+</div>
+<div class="prob">
+<h3><span class="pid">G19</span>Largest number <span class="tag should">Should</span><span class="tag classic">LC 179</span></h3>
+<dl>
+<dt>Idea</dt><dd>Put a before b when the string a + b is larger than b + a. <code>[3,30,34,5,9] → "9534330"</code>.</dd>
+<dt>Trap</dt><dd>All zeros give "0", not "00".</dd>
+</dl>
+{{code:G19}}
+</div>
+</div>
+
+<div class="prob">
+<h3><span class="pid">G21</span>Connect ropes at minimum cost (Huffman) <span class="tag should">Should</span><span class="tag classic">GfG / LC 1167</span></h3>
+<dl>
+<dt>Idea</dt><dd>Each join costs the sum of the two lengths, and early joins get counted again in every later join. So always join the two smallest (min-heap). <code>[4,3,2,6] → 29</code>.</dd>
+</dl>
+{{code:G21}}
+</div>
+
+<div class="prob">
+<h3><span class="pid">G22</span>Longest increasing sequence taken from either end <span class="tag must">Must</span><span class="tag rep">Reported</span></h3>
+<div class="meta">KIET, 20 Nov 2026: solved in 10–15 minutes.{{r:1y1r2wx}} Same as Codeforces 1157 C1/C2.{{w:lc-1157c}}</div>
+<dl>
+<dt>Task</dt><dd>Repeatedly take the leftmost or rightmost number; each must be strictly greater than the last one taken. Longest possible sequence.</dd>
+<dt>Idea</dt><dd>If both ends are usable and different, take the smaller (it leaves the bigger one for later). If only one is usable, take it. If both are usable and <em>equal</em>, after taking one the other can never be used, so the answer ends with the longer strictly increasing run from the left or from the right.</dd>
+<dt>Sample</dt><dd><code>[2,1,5,4,3] → 4</code> (2, 3, 4, 5).</dd>
+</dl>
+{{code:G22}}
+</div>
+
+<h2>The two 6 Dec greedy problems</h2>
+
+<div class="prob">
+<h3><span class="pid">G23</span>Rs 5 notes and Rs 1 coins: minimum change <span class="tag dec6">6 Dec slot 1</span></h3>
+<div class="meta">Reported by 5 candidates (Pune DY Patil 12/12, Chennai, Bangalore). One version minimises the <em>maximum</em> change instead; this card follows the reported samples, which all fit "minimise total coins received".{{r:1ye7gp6,1ye5tu3,1yeeghe,1yetihz}}</div>
+<dl>
+<dt>Task</dt><dd>Unlimited Rs 5 notes, C one-rupee coins. Buy one item from each stall, in any order. For price p with r = p mod 5, either pay exactly (r coins plus notes) or pay one extra note and receive 5 − r coins. Coins received can be reused. Minimise the coins you receive in total.</dd>
+<dt>Samples</dt><dd><code>[24,19,11], C=4 → 1</code>; <code>[1], C=0 → 4</code>; <code>[9,21,6,11,16], C=4 → 1</code>; <code>[12,7,20], C=0 → 3</code>.</dd>
+<dt>Idea</dt><dd>Order is free, so take all the change first. If S is the set paid with change, the coins work out when Σr − C ≤ 5·|S|. So you need k = ⌈(Σr − C)/5⌉ change items, and the cheapest are those with the largest r (they give the fewest coins back).</dd>
+<dt>Check</dt><dd>Compared with a brute force over every order and every pay/change choice.</dd>
+</dl>
+{{code:G23}}
+</div>
+
+<div class="prob">
+<h3><span class="pid">G24</span>Resonance crystals <span class="tag dec6">6 Dec slot 2</span></h3>
+<div class="meta">Reported by 4 candidates; two passed 12/12.{{r:1yefw0t,1yet33y,1yed7mh}}</div>
+<dl>
+<dt>Task</dt><dd>Resonance starts at 0. An external pulse costs 1 and adds 1. A crystal whose threshold ≤ resonance can be activated for free and adds 1. Fewest pulses to activate at least K crystals.</dd>
+<dt>Samples</dt><dd><code>[1..6], K=3 → 1</code>; <code>[0,100,1000], K=1 → 0</code>; <code>[1,3,6,9], K=3 → 4</code>; <code>[5,1,10], K=2 → 4</code>.</dd>
+<dt>Idea</dt><dd>Activate the K smallest thresholds in increasing order. Before the i-th activation (0-based) resonance is pulses + i, which must be ≥ A[i]. So pulses = max(0, max of A[i] − i).</dd>
+<dt>Check</dt><dd>Matches all four samples and a shortest-path brute force over (resonance, activated set).</dd>
+</dl>
+{{code:G24}}
+</div>
+
+<div class="prob">
+<h3><span class="pid">G27</span>Fewest refuelling stops (greedy with regret) <span class="tag should">Should</span><span class="tag classic">LC 871</span></h3>
+<div class="meta">A refuelling problem was on an Aug 2026 Infosys paper.{{w:top50}}</div>
+<dl>
+<dt>Idea</dt><dd>Drive as far as the fuel allows, pushing every station you pass into a max-heap. When you can't reach the next point, pretend you stopped at the biggest station you passed. Each stop you take is the most useful one available.</dd>
+<dt>Sample</dt><dd>target 100, start 10, stations (10,60) (20,30) (30,30) (60,40) → 2.</dd>
+</dl>
+{{code:G27}}
+</div>
+</section>

@@ -1,0 +1,119 @@
+<section class="chapter" id="java">
+<h1><span class="num">5</span>Core Java and OOP</h1>
+<p class="lede">Almost every interviewer asked which language you are comfortable with and then tested it.{{r:1y06ckg}} When a candidate solved the Wingspan problem in Java, one interviewer moved straight to <code>final</code>/<code>finally</code>/<code>finalize</code>, inheritance types, interfaces and abstract classes.{{r:1ybtbnv}} You teach this material, so answer like a teacher: a definition in one line, why it exists, one small example. Questions marked <span class="tag must">Must</span> were reported in 2026 interviews.</p>
+
+<h2>OOP</h2>
+<div class="qa star"><div class="q"><span class="qn">J01</span>The four pillars, with examples <span class="tag must">Must</span></div><div class="a">
+<p><strong>Encapsulation:</strong> keep fields private and expose behaviour (<code>account.deposit(500)</code> validates; nobody sets <code>balance</code> directly). <strong>Abstraction:</strong> show what an object does, hide how (<code>List</code> vs <code>ArrayList</code>; JDBC <code>Connection</code> hides the driver). <strong>Inheritance:</strong> reuse and an IS-A relation (<code>SavingsAccount extends Account</code>). <strong>Polymorphism:</strong> one call, behaviour chosen by the object: compile-time by overloading, runtime by overriding (<code>Shape s = new Circle(); s.area()</code>). Why OOP at all: it models the domain, limits what can change a piece of data, and lets you swap implementations.{{r:1y7j5kj}}</p></div></div>
+
+<div class="qa star"><div class="q"><span class="qn">J02</span>Abstract class vs interface <span class="tag must">Must</span></div><div class="a">
+<table class="compact"><thead><tr><th></th><th>Abstract class</th><th>Interface</th></tr></thead><tbody>
+<tr><td>State</td><td>Any fields, constructors</td><td>Only <code>public static final</code> constants</td></tr>
+<tr><td>Methods</td><td>Abstract and concrete, any access level</td><td>Abstract; <code>default</code> and <code>static</code> since Java 8; <code>private</code> since Java 9</td></tr>
+<tr><td>Inheritance</td><td>A class extends one</td><td>A class implements many; an interface extends many</td></tr>
+<tr><td>Use when</td><td>Related classes share state and code (IS-A)</td><td>A capability many unrelated classes can have (<code>Comparable</code>, <code>Runnable</code>)</td></tr>
+</tbody></table>
+<p>Abstract <em>method</em> vs abstract <em>class</em>: an abstract method has no body; a class with one must be abstract, but an abstract class may have no abstract methods (it just can't be instantiated).{{r:1y6p2wo,1ybtbnv}}</p></div></div>
+
+<div class="qa star"><div class="q"><span class="qn">J03</span>B implements A. Is <code>A obj = new B();</code> legal? <span class="tag must">Must</span> (Pune, 27 Nov)</div><div class="a">
+<p>Yes: upcasting, because a B is an A. Through <code>obj</code> you can call only methods declared in A (the compiler checks the reference type); at runtime the JVM runs B's overriding version (dynamic dispatch). To call a B-only method you need a cast, <code>((B) obj).onlyInB()</code>, guarded by <code>instanceof</code>. <code>B b = new A();</code> does not compile, and you can't instantiate A at all if it is an interface or abstract.{{r:1y6p2wo}}</p></div></div>
+
+<div class="qa star"><div class="q"><span class="qn">J04</span>Multiple inheritance and the diamond problem <span class="tag must">Must</span> (asked to the ex-TCS candidate at Pune)</div><div class="a">
+<p>Java has no multiple inheritance of <em>classes</em>, so the C++ diamond (two copies of a grandparent's state) can't happen. A class can implement many interfaces. If two interfaces give the same <code>default</code> method, the class must override it, and can pick one with <code>A.super.hello()</code>. Rules: a method from a class beats an interface default; a more specific interface beats a less specific one.{{r:1ycq6mq,1yb5hah}}</p>
+<pre class="plain">interface A { default String hello() { return "A"; } }
+interface B { default String hello() { return "B"; } }
+class C implements A, B {
+    public String hello() { return A.super.hello() + B.super.hello(); } // required, or compile error
+}</pre></div></div>
+
+<div class="qa star"><div class="q"><span class="qn">J05</span>Overloading vs overriding; compile-time vs runtime polymorphism <span class="tag must">Must</span></div><div class="a">
+<p><strong>Overloading</strong>: same name, different parameter list, chosen by the compiler (return type alone doesn't count). <strong>Overriding</strong>: subclass redefines an inherited instance method with the same signature, chosen at runtime. Rules: the return type may be a subtype (covariant), visibility can't be narrowed, no new or broader <em>checked</em> exceptions. <code>static</code> methods are <em>hidden</em>, not overridden; <code>private</code> and <code>final</code> methods can't be overridden. Use <code>@Override</code> so the compiler checks.{{r:1y7j5kj,1ybof3y}}</p></div></div>
+
+<div class="cols2">
+<div class="qa star"><div class="q"><span class="qn">J06</span><code>final</code> vs <code>finally</code> vs <code>finalize</code> <span class="tag must">Must</span></div><div class="a"><p><code>final</code>: a variable can't be reassigned, a method can't be overridden, a class can't be extended. <code>finally</code>: a block after try/catch that runs whether or not an exception was thrown (not on <code>System.exit</code>). <code>finalize()</code>: an old GC hook, deprecated for removal since Java 18; use try-with-resources or <code>Cleaner</code>.{{r:1ybtbnv}}{{w:jep421}}</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J07</span>Types of inheritance <span class="tag must">Must</span></div><div class="a"><p>Single, multilevel (A → B → C) and hierarchical (B and C extend A) with classes. Multiple and hybrid only through interfaces.{{r:1ybtbnv}}</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J08</span>Must every interface method be overridden? <span class="tag must">Must</span></div><div class="a"><p>A concrete class must implement every abstract method. <code>default</code> and <code>static</code> methods need not be. An abstract class can leave them for its subclasses.{{r:1ycgph0}}</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J09</span><code>static</code>, static blocks, order of initialisation <span class="tag must">Must</span></div><div class="a"><p>Static members belong to the class, not an object. A static block runs once when the class is initialised. Order on <code>new</code>: static blocks (first use only), then instance initialisers, then the constructor; parent before child. Static methods can't use <code>this</code>. <code>main</code> is static so the JVM can call it without an object.{{r:1ycgph0}}</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J10</span>Constructors</div><div class="a"><p>Not inherited. <code>this(...)</code> or <code>super(...)</code> must be the first statement; if you write neither, the compiler inserts <code>super()</code>. If you declare any constructor, the default one disappears.</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J11</span>Access modifiers</div><div class="a"><p><code>private</code> (class) &lt; package-private, no keyword (package) &lt; <code>protected</code> (package + subclasses) &lt; <code>public</code>.</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J12</span>Is Java pass-by-reference?</div><div class="a"><p>No, always pass-by-value. For objects the value is the reference: a method can change the object's fields but can't make the caller's variable point elsewhere.</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J13</span>Immutable class</div><div class="a"><p><code>final</code> class, <code>private final</code> fields set in the constructor, no setters, defensive copies of mutable inputs and outputs (dates, lists). Examples: <code>String</code>, <code>Integer</code>, records.</p></div></div>
+</div>
+
+<h2>Strings, equality, collections</h2>
+<div class="cols2">
+<div class="qa star"><div class="q"><span class="qn">J14</span><code>==</code> vs <code>equals()</code>; the hashCode contract <span class="tag must">Must</span></div><div class="a"><p><code>==</code> compares references (or primitive values); <code>equals</code> compares content if the class overrides it. Contract: equal objects must have equal hash codes. Override <code>equals</code> without <code>hashCode</code> and a <code>HashSet</code> keeps "duplicates", because they land in different buckets.</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J15</span>Why is String immutable? String pool</div><div class="a"><p>Safe to share and cache: the literal pool reuses one object per literal, the hash code is cached, strings are thread-safe and safe as map keys, file names and class names. <code>"a" == "a"</code> is true (same pooled object); <code>new String("a") == "a"</code> is false; <code>intern()</code> returns the pooled copy.</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J16</span>String vs StringBuilder vs StringBuffer</div><div class="a"><p>String is immutable, so <code>+=</code> in a loop creates a new object each time (O(n²) total). StringBuilder is mutable and fast, not synchronised; StringBuffer is the synchronised older version. Use StringBuilder.</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J17</span>ArrayList vs LinkedList</div><div class="a"><p>ArrayList: array, O(1) <code>get(i)</code>, amortised O(1) add at the end, O(n) insert in the middle, cache-friendly. LinkedList: nodes, O(n) <code>get(i)</code>, O(1) at the ends; also a <code>Deque</code>. In practice ArrayList (and ArrayDeque for queues) almost always wins.</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J18</span>Comparable vs Comparator</div><div class="a"><p><code>Comparable.compareTo</code> is the class's natural order, inside the class. <code>Comparator.compare</code> is an external order you can have many of: <code>Comparator.comparingInt(Emp::getSalary).reversed().thenComparing(Emp::getName)</code>.</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J19</span>Fail-fast vs fail-safe iterators</div><div class="a"><p>ArrayList and HashMap iterators are fail-fast: they throw <code>ConcurrentModificationException</code> if the collection is changed structurally except through the iterator (<code>it.remove()</code> or <code>removeIf</code> are fine). Concurrent collections (<code>ConcurrentHashMap</code>, <code>CopyOnWriteArrayList</code>) are weakly consistent and don't throw.</p></div></div>
+</div>
+
+<div class="qa star"><div class="q"><span class="qn">J20</span>How does HashMap work inside? <span class="tag must">Must</span> (6 reports: collisions, load factor and its default, resize, <code>get()</code> cost, red-black trees){{r:1y6x0si,1ycgph0,1yd6xlp,1ybof3y}}</div><div class="a">
+<ol>
+<li>An array of buckets (<code>Node&lt;K,V&gt;[] table</code>), created lazily on the first <code>put</code>. Default capacity 16, load factor 0.75, so it resizes when size exceeds 12. Capacity is always a power of two.{{w:hashmap-src}}</li>
+<li><code>put(k, v)</code>: <code>h = k.hashCode()</code>, then <code>hash = h ^ (h &gt;&gt;&gt; 16)</code> (mixes the high bits into the low ones), bucket index <code>(n − 1) &amp; hash</code>. Empty bucket: store the node. Otherwise walk the bucket: if a node has the same hash and <code>equals</code> the key, replace the value; else append.</li>
+<li><strong>Collisions</strong>: a bucket is a linked list; when one list reaches 8 nodes (TREEIFY_THRESHOLD) and the table has at least 64 buckets it becomes a red-black tree, otherwise the table resizes instead. A tree shrinks back to a list at 6.</li>
+<li><strong>Resize</strong>: capacity doubles; each node either stays at index i or moves to i + oldCap, decided by one bit of its hash.</li>
+<li><code>get</code>: O(1) on average; worst case O(log n) in a tree bin (O(n) before Java 8). One <code>null</code> key allowed (bucket 0).</li>
+<li>Why red-black and not AVL: fewer rotations on insert and delete, and the looser balance is enough for a bucket.{{r:1yd6xlp}}</li>
+<li>Keys should be immutable: if a key's hashCode changes after insertion, you can't find it again.</li>
+</ol></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J21</span>HashMap vs Hashtable vs ConcurrentHashMap vs LinkedHashMap vs TreeMap</div><div class="a"><p>Hashtable: legacy, every method synchronised, no nulls. ConcurrentHashMap (Java 8+): lock-free CAS for empty bins and <code>synchronized</code> on a single bin's head node for updates, so threads rarely block; no null keys or values; Java 7 used segments. LinkedHashMap keeps insertion (or access) order. TreeMap is sorted (red-black tree), O(log n), with <code>floorKey</code>/<code>ceilingKey</code>.{{r:1y7buoq}}</p></div></div>
+
+<h2>Exceptions</h2>
+<div class="cols2">
+<div class="qa star"><div class="q"><span class="qn">J22</span>Checked vs unchecked <span class="tag must">Must</span></div><div class="a"><p><code>Throwable</code> → <code>Error</code> (JVM problems: <code>OutOfMemoryError</code>, <code>StackOverflowError</code>; don't catch) and <code>Exception</code>. Checked exceptions (<code>IOException</code>, <code>SQLException</code>) must be caught or declared with <code>throws</code>. Unchecked are <code>RuntimeException</code> subclasses (<code>NullPointerException</code>, <code>IllegalArgumentException</code>): programming errors, not forced.{{r:1ycgph0,1yas146}}</p></div></div>
+
+<div class="qa star"><div class="q"><span class="qn">J23</span><code>return</code> in both try and finally <span class="tag must">Must</span></div><div class="a"><p>The <code>finally</code> value wins, and it also swallows any exception from try. So never return from finally. If try returns a variable and finally changes it, a primitive keeps the old returned value (it was already copied), but a mutated object shows the change.{{r:1ycgph0}}</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J24</span>try-with-resources</div><div class="a"><p>Any <code>AutoCloseable</code> declared in <code>try (...)</code> is closed automatically in reverse order, even on exceptions. A failure in <code>close()</code> is attached to the main exception as "suppressed". This is how you'd write JDBC code (you taught it): Connection, PreparedStatement and ResultSet in one try.</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J25</span><code>throw</code> vs <code>throws</code>; custom exceptions</div><div class="a"><p><code>throw new X()</code> raises one; <code>throws X</code> on a method declares it. Custom: <code>class InsufficientFundsException extends Exception</code> (checked) or <code>extends RuntimeException</code> (unchecked; what Spring apps usually use, mapped to HTTP codes in a <code>@RestControllerAdvice</code>).</p></div></div>
+</div>
+
+<h2>Threads</h2>
+<div class="cols2">
+<div class="qa star"><div class="q"><span class="qn">J26</span>Multithreading: how do you create a thread? <span class="tag must">Must</span></div><div class="a"><p>Extend <code>Thread</code>, or better pass a <code>Runnable</code> (or a lambda) to a Thread, or submit a <code>Callable</code> to an <code>ExecutorService</code> and get a <code>Future</code>. <code>start()</code> creates a new thread that calls <code>run()</code>; calling <code>run()</code> yourself runs it on the current thread. Java 21 adds virtual threads (<code>Thread.ofVirtual()</code>, <code>Executors.newVirtualThreadPerTaskExecutor()</code>) for many blocking tasks.{{r:1yf1ugr}}{{w:jep444}}</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J27</span><code>synchronized</code> vs <code>volatile</code> vs atomics</div><div class="a"><p><code>synchronized</code> gives mutual exclusion and visibility. <code>volatile</code> gives visibility and ordering only, so <code>count++</code> on a volatile is still a race (read, add, write). <code>AtomicInteger.incrementAndGet()</code> is atomic without a lock (CAS).{{r:1ycgph0}}</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J28</span>Race condition and deadlock</div><div class="a"><p>Race: the result depends on thread timing (two threads doing <code>balance += x</code>). Deadlock: T1 holds lock A and waits for B while T2 holds B and waits for A. Prevent it by always taking locks in the same order, or use <code>tryLock</code> with a timeout.{{r:1y7lkpr}}</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J29</span><code>wait()</code> vs <code>sleep()</code>; thread states</div><div class="a"><p><code>wait</code> releases the monitor and needs <code>notify</code>, called inside <code>synchronized</code>; <code>sleep</code> keeps any locks. States: NEW, RUNNABLE, BLOCKED, WAITING, TIMED_WAITING, TERMINATED.</p></div></div>
+</div>
+
+<h2>JVM, memory, modern Java</h2>
+<div class="cols2">
+<div class="qa"><div class="q"><span class="qn">J30</span>JDK vs JRE vs JVM; JIT</div><div class="a"><p>JVM runs bytecode; JRE = JVM + libraries; JDK = JRE + compiler and tools. The JIT compiler watches for hot methods and compiles them to native code at runtime, which is why Java speeds up after warm-up.{{r:1ybof3y}}</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J31</span>Heap, stack, metaspace, GC</div><div class="a"><p>Objects live on the heap (shared); each thread has a stack of frames with locals and references; class metadata is in metaspace (replaced PermGen in Java 8). GC frees unreachable objects, mostly young-generation collections; G1 is the default collector since Java 9. Deep recursion gives <code>StackOverflowError</code>, too many live objects <code>OutOfMemoryError</code>.</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J32</span>Java 8 features</div><div class="a"><p>Lambdas and functional interfaces (<code>Predicate</code>, <code>Function</code>, <code>Consumer</code>, <code>Supplier</code>), method references, the Stream API, <code>Optional</code>, default and static interface methods, <code>java.time</code>. Streams: intermediate operations (<code>filter</code>, <code>map</code>, <code>sorted</code>) are lazy and run only when a terminal operation (<code>collect</code>, <code>count</code>, <code>forEach</code>) is called.</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J33</span>Java 17 and 21 features</div><div class="a"><p>Records (immutable data carriers), sealed classes, switch expressions, text blocks, pattern matching for <code>instanceof</code> (17); pattern matching for switch, record patterns, virtual threads, sequenced collections (21). Your capstone guide targets Java 17 and Spring Boot 4.1.{{w:tcs-sessions}}</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J34</span>Generics, type erasure, wildcards</div><div class="a"><p>Generic types are checked at compile time and erased at runtime (<code>List&lt;String&gt;</code> and <code>List&lt;Integer&gt;</code> are the same class). PECS: <code>? extends T</code> when you only read (producer), <code>? super T</code> when you only write (consumer).</p></div></div>
+
+<div class="qa"><div class="q"><span class="qn">J35</span>Serialization, <code>transient</code></div><div class="a"><p><code>Serializable</code> marks a class whose objects can become bytes; <code>transient</code> fields are skipped; keep a <code>serialVersionUID</code>. In REST services you normally serialise to JSON with Jackson instead.</p></div></div>
+</div>
+
+<h2>Stream code and the Singleton (both asked)</h2>
+<p>Pune's L2 round asked for Java 8 Stream code, and the Singleton came up 3 times, including "where is it used?".{{r:1yd6xlp,1xze28h,1ycgph0}} Where: configuration, a logger, a cache or connection-pool manager. In Spring you rarely write one, because beans are singleton-scoped per container by default.</p>
+{{code:J8A}}
+{{code:J8B}}
+</section>

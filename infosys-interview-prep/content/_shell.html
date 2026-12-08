@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Infosys SP/DSE interview prep · 11 Dec 2026 · Purvam Prajapati</title>
+<style>
+/*FONTS*/
+/*CSS*/
+</style>
+</head>
+<body>
+<div class="toolbar screen-only">
+  <strong>Infosys SP/DSE interview prep</strong>
+  <a href="#plan">2-day plan</a> · <a href="#wingspan">Wingspan</a> · <a href="#greedy">Greedy</a> · <a href="#paper">Paper DSA</a> ·
+  <a href="#java">Java</a> · <a href="#spring">Spring</a> · <a href="#sql">SQL</a> · <a href="#cs">DBMS/OS/CN</a> · <a href="#design">Design/Git</a> ·
+  <a href="#hr">Resume &amp; HR</a> · <a href="#dayof">Day of</a>
+  <span class="sp"></span>
+  <span id="tickcount"></span>
+  <button type="button" id="hidecode">Hide code</button>
+  <button type="button" onclick="window.print()">Print</button>
+</div>
+<main>
+<!--BODY-->
+</main>
+<script>
+(function () {
+  var KEY = "infy-f2f-ticks-v1";
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { saved = {}; }
+  var boxes = document.querySelectorAll("input[type=checkbox][data-k]");
+  function count() {
+    var done = 0;
+    boxes.forEach(function (b) { if (b.checked) done++; });
+    var el = document.getElementById("tickcount");
+    if (el) el.textContent = done + " / " + boxes.length + " ticked";
+  }
+  boxes.forEach(function (b) {
+    if (saved[b.dataset.k]) b.checked = true;
+    b.addEventListener("change", function () {
+      saved[b.dataset.k] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+      count();
+    });
+  });
+  count();
+  var hide = false, btn = document.getElementById("hidecode");
+  if (btn) btn.addEventListener("click", function () {
+    hide = !hide;
+    document.querySelectorAll("figure.code").forEach(function (f) { f.style.display = hide ? "none" : ""; });
+    btn.textContent = hide ? "Show code" : "Hide code";
+  });
+})();
+</script>
+</body>
+</html>

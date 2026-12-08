@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Purvam Prajapati - Resume (Infosys SP/DSE, Dec 2026)</title>
+<style>
+@page { size: A4 portrait; margin: 8mm 12mm 8mm 12mm; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; background: #e8eaee; color: #16191d; font-family: Calibri, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "DejaVu Sans", sans-serif; font-size: 9.1pt; line-height: 1.27; }
+.sheet { width: 210mm; min-height: 297mm; margin: 12px auto 40px; background: #fff; padding: 11mm 13mm; box-shadow: 0 0 0 1px #d4d8de, 0 6px 22px rgba(0,0,0,.07); }
+h1 { font-size: 18pt; letter-spacing: 0.4px; margin: 0; line-height: 1.1; }
+.headline { font-size: 10.4pt; color: #2b3440; margin: 1mm 0 1.2mm; font-weight: 600; }
+.contact { font-size: 9pt; color: #2b3440; margin-bottom: 2.4mm; }
+.contact a { color: inherit; text-decoration: none; }
+h2 { font-size: 9.8pt; text-transform: uppercase; letter-spacing: 1px; color: #1f3f86; border-bottom: 0.9pt solid #1f3f86; margin: 2.4mm 0 1mm; padding-bottom: 0.3mm; }
+p { margin: 0.6mm 0; }
+ul { margin: 0.4mm 0 0.6mm; padding-left: 4.2mm; }
+li { margin: 0.2mm 0; }
+.role { display: flex; justify-content: space-between; gap: 4mm; font-weight: 700; margin-top: 1.1mm; }
+.role .when { font-weight: 400; white-space: nowrap; color: #2b3440; }
+.sub { color: #2b3440; font-style: italic; }
+.skills p { margin: 0.2mm 0; display: grid; grid-template-columns: 23mm 1fr; gap: 0 1mm; }
+.fill { background: #fff2a8; border-radius: 2px; padding: 0 1px; }
+.toolbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: #16191d; color: #fff; font: 13px "Segoe UI", Roboto, Arial, sans-serif; }
+.toolbar button { font: inherit; border: 0; border-radius: 6px; padding: 5px 10px; background: #fff; color: #16191d; cursor: pointer; }
+.toolbar button.on { background: #ffd84d; }
+.toolbar .msg { margin-left: 6px; color: #ffe58a; }
+.help { max-width: 210mm; margin: 10px auto 0; font: 13px/1.45 "Segoe UI", Roboto, Arial, sans-serif; color: #2b3440; background: #fff; border: 1px solid #d4d8de; border-radius: 8px; padding: 10px 14px; }
+.help li { margin: 2px 0; }
+[contenteditable=true] { outline: 2px dashed #9db6e8; outline-offset: 4px; }
+@media screen and (max-width: 840px) {
+  .sheet { width: auto; min-height: 0; margin: 8px; padding: 6mm 5mm; }
+  .role { flex-direction: column; gap: 0; }
+}
+@media print {
+  body { background: #fff; }
+  .toolbar, .help { display: none !important; }
+  .sheet { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+  .fill { background: none; }
+  [contenteditable=true] { outline: none; }
+}
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <strong>Resume</strong>
+  <button type="button" id="edit">Edit text</button>
+  <button type="button" id="save">Save in this browser</button>
+  <button type="button" id="blanks">Find [blanks]</button>
+  <button type="button" id="reset">Reset to original</button>
+  <button type="button" onclick="window.print()">Print</button>
+  <span class="msg" id="msg"></span>
+</div>
+<div class="help">
+  <strong>Before you print:</strong>
+  <ol>
+    <li>Click <b>Edit text</b>, then click any yellow <b>[bracket]</b> and type the true fact, or delete the bracket and its sentence. Click <b>Save</b>; the edits stay in this browser.</li>
+    <li>Settle the publication status of the two research papers (published, accepted, under review, or in preparation) and the test split behind 99.96%.</li>
+    <li>Use your official TCS designation from the offer letter or payslip.</li>
+    <li>Click <b>Find [blanks]</b>: it should say 0. Then <b>Print</b>, A4, margins "Default", headers and footers off. Print 3 copies.</li>
+  </ol>
+  Every line here is something you can be asked about. If you can't explain it for two minutes, cut it. The contact details come from your public Backup--Portfolio repo.
+</div>
+
+<div class="sheet" id="resume">
+<h1>PURVAM PRAJAPATI</h1>
+<div class="headline">Java Back-end Developer · Spring Boot · Technical Faculty at TCS</div>
+<div class="contact">Nadiad, Gujarat · open to relocation · +91 81405 22332 · prajapatipurvam2003@gmail.com<br>linkedin.com/in/purvam-prajapati-b3a15a230 · github.com/purvammm</div>
+
+<h2>Summary</h2>
+<p>Java developer with one year at TCS as Technical Faculty, teaching fresher associates Core Java, JDBC, Servlets, Spring Boot (REST, JPA, Spring Cloud) and Angular. Designed the full training track and a 7-day Spring Boot capstone; built a 7-microservice train-ticketing system in Spring Boot and Angular.</p>
+
+<h2>Skills</h2>
+<div class="skills">
+<p><b>Languages</b><span>Java (8–17), SQL, PL/SQL, TypeScript, JavaScript, Python</span></p>
+<p><b>Back end</b><span>Spring Boot 3, Spring MVC / REST, Spring Data JPA (Hibernate), Bean Validation, Spring Security (basics), Spring Cloud (Eureka, Gateway, LoadBalancer, OpenFeign), JDBC, Servlets, Tomcat</span></p>
+<p><b>Front end</b><span>Angular (components, forms, routing, HttpClient; Angular 19 standalone components and signals), HTML, CSS</span></p>
+<p><b>Data, tools</b><span>Oracle SQL and PL/SQL, <span class="fill">[MySQL]</span>, H2, Apache Derby, Git, Maven, Swagger UI / OpenAPI, JUnit 5, Mockito, Eclipse, IntelliJ IDEA, Unix</span></p>
+<p><b>Foundations</b><span>OOP, data structures and algorithms in Java, layered architecture, REST API design, Agile / Scrum</span></p>
+<p><b>ML research</b><span>Python, scikit-learn, <span class="fill">[TensorFlow / Keras or PyTorch]</span>, transfer learning (ResNet50), RoBERTa</span></p>
+</div>
+
+<h2>Experience</h2>
+<div class="role"><span>Tata Consultancy Services · <span class="fill">[Assistant System Engineer]</span>, Technical Faculty, Talent &amp; Development</span><span class="when">Gandhinagar · Dec 2025 – Present</span></div>
+<ul>
+<li>Teach fresher associates Core Java, JDBC, Servlets, Spring Boot and Angular <span class="fill">[to N batches / N associates]</span>; took over the Spring Boot and Angular tracks on a compressed timeline when the faculty allocation was extended, <span class="fill">[with positive feedback from multiple batches]</span>.</li>
+<li>Built the course end to end: 18 theory sessions, 15 hands-on labs, 11 trainer guides and 10 study notes, from collections and JDBC/DAO through Servlet MVC to Spring Boot REST + JPA, Spring Cloud (Eureka, API Gateway, load balancing) and Angular CRUD. Drafted with AI tools; every lab run and checked by me.</li>
+<li>Designed a 7-day Spring Boot capstone (Library REST API): layered CRUD, validation with ProblemDetail errors, JPA relationships and N+1 fixes, <code>@Transactional</code> business rules, JUnit 5 / Mockito tests, role-based Spring Security, Flyway and Actuator.</li>
+<li>Revised the series across batches: rewrote every Spring Boot lab as a step-by-step runnable guide, split Servlets into two sessions, removed Lombok, and moved API testing from Postman to Swagger UI.</li>
+<li>Interviewed associates on Spring Boot and Angular <span class="fill">[N interviews]</span>; wrote Java assessment MCQ banks <span class="fill">[200 questions]</span> and sprint-review questionnaires for Hotel Management and E-Commerce projects.</li>
+<li>TCS AI Friday Season 2: <span class="fill">[your role]</span> in an inclusive voice-testing project (diverse speech data, WER analytics; FastAPI + Streamlit).</li>
+</ul>
+<div class="role"><span>Prodigy InfoTech · Data Science Intern</span><span class="when"><span class="fill">[Remote]</span> · Summer 2024 <span class="fill">[exact months]</span></span></div>
+<ul>
+<li>Built a Twitter sentiment classifier (CountVectorizer + Random Forest, 96.7% accuracy on the validation set) and a road-accident severity model comparing 8 classifiers with SMOTE and GridSearchCV.</li>
+</ul>
+
+<h2>Projects</h2>
+<div class="role"><span>Train Ticketing System · Spring Boot (7 microservices), Angular 17</span><span class="when"><span class="fill">[repo link]</span></span></div>
+<ul>
+<li><span class="fill">[Name the services, e.g. user, train, schedule, seat, booking, payment, notification]</span>; REST communication between services <span class="fill">[via OpenFeign / RestTemplate]</span>; diagnosed and fixed CORS and inter-service communication failures between the Angular client and the services.</li>
+</ul>
+<div class="role"><span>Online Grocery Management System ("Bazaar Luxe") · Spring Boot microservices, Angular</span><span class="when"><span class="fill">[repo link]</span></span></div>
+<ul>
+<li><span class="fill">[One line: what it does, and the part you built]</span></li>
+</ul>
+<div class="role"><span>Research · Indian Sign Language recognition; fake news detection</span><span class="when">Python, scikit-learn</span></div>
+<ul>
+<li>Indian Sign Language: ResNet50 transfer learning on <span class="fill">[35]</span> gestures, 99.96% accuracy on <span class="fill">[describe the test split]</span>. <span class="fill">[Published in / Submitted to] IEEE [venue, year]</span>.</li>
+<li>Fake news: ensemble of Logistic Regression, Random Forest and XGBoost, <span class="fill">[metric on the test set]</span>. <span class="fill">[Published in / Submitted to] Springer [venue, year]</span>.</li>
+</ul>
+
+<h2>Education</h2>
+<div class="role"><span>B.Tech, Computer Science and Engineering · CHARUSAT, Gujarat</span><span class="when">2021 – 2025 · CGPA 8.84</span></div>
+<p>Class XII (ISC), SNV International School, 2021: 93% · Class X (ICSE), SNV International School, 2019: 94.3%</p>
+<p>Languages: English, Hindi, Gujarati</p>
+</div>
+
+<script>
+(function () {
+  var KEY = "infy-resume-v1";
+  var sheet = document.getElementById("resume");
+  var original = sheet.innerHTML;
+  var msg = document.getElementById("msg");
+  function say(t) { msg.textContent = t; setTimeout(function () { msg.textContent = ""; }, 4000); }
+  try { var saved = localStorage.getItem(KEY); if (saved) { sheet.innerHTML = saved; say("Loaded your saved edits."); } } catch (e) {}
+  var editBtn = document.getElementById("edit");
+  editBtn.addEventListener("click", function () {
+    var on = sheet.getAttribute("contenteditable") !== "true";
+    sheet.setAttribute("contenteditable", on ? "true" : "false");
+    editBtn.classList.toggle("on", on);
+    editBtn.textContent = on ? "Stop editing" : "Edit text";
+  });
+  document.getElementById("save").addEventListener("click", function () {
+    try { localStorage.setItem(KEY, sheet.innerHTML); say("Saved in this browser."); } catch (e) { say("Could not save: " + e.message); }
+  });
+  document.getElementById("reset").addEventListener("click", function () {
+    if (!confirm("Discard your edits and restore the original draft?")) return;
+    sheet.innerHTML = original;
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    say("Original draft restored.");
+  });
+  document.getElementById("blanks").addEventListener("click", function () {
+    var n = (sheet.innerText.match(/\[[^\]]*\]/g) || []).length;
+    say(n === 0 ? "No [blanks] left. Ready to print." : n + " [blank(s)] left to fill or delete.");
+  });
+})();
+</script>
+</body>
+</html>

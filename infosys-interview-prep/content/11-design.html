@@ -1,0 +1,112 @@
+<section class="chapter" id="design">
+<h1><span class="num">9</span>LLD, system design basics, scenarios, Git</h1>
+<p class="lede">SP L1 interviews asked for SOLID, the Factory and Strategy patterns, and once a full ATM design with a class diagram.{{r:1yc1avu,1y24hy3,1yf1ugr}} Two interviewers' feedback was "learn basic system design".{{r:1yas146,1ycgph0}} Nobody reported a full HLD question at L1, so know the vocabulary and one worked example.</p>
+
+<h2>SOLID with one-line Java examples <span class="tag must">Must</span>{{r:1xze28h,1y7k1t6,1ybqyu9,1yc1avu}}</h2>
+<table class="compact keep">
+<thead><tr><th>Principle</th><th>Means</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td><strong>S</strong>ingle responsibility</td><td>A class has one reason to change.</td><td><code>InvoiceCalculator</code> computes; <code>InvoicePrinter</code> prints; <code>InvoiceRepository</code> saves.</td></tr>
+<tr><td><strong>O</strong>pen/closed</td><td>Add behaviour by adding code, not editing working code.</td><td>New <code>UpiPayment implements Payment</code>; the checkout code doesn't change.</td></tr>
+<tr><td><strong>L</strong>iskov substitution</td><td>A subclass must work wherever its parent does.</td><td><code>Square extends Rectangle</code> breaks <code>setWidth</code> expectations: model them separately.</td></tr>
+<tr><td><strong>I</strong>nterface segregation</td><td>Small, focused interfaces.</td><td><code>Printer</code> and <code>Scanner</code>, not one <code>Machine</code> with <code>fax()</code> that most classes must stub.</td></tr>
+<tr><td><strong>D</strong>ependency inversion</td><td>Depend on abstractions; inject them.</td><td><code>OrderService(PaymentGateway gw)</code>: Spring injects <code>RazorpayGateway</code> or a mock.</td></tr>
+</tbody>
+</table>
+
+<div class="grid2">
+<div class="card keep">
+<h3>Factory (asked twice)</h3>
+<p>One place decides which implementation to create, so callers depend only on the interface. Spring itself is a big factory (the <code>BeanFactory</code>).</p>
+<pre class="plain">interface Notifier { void send(String to, String msg); }
+class EmailNotifier implements Notifier { public void send(String t, String m) { /* SMTP */ } }
+class SmsNotifier   implements Notifier { public void send(String t, String m) { /* SMS API */ } }
+
+class NotifierFactory {
+    static Notifier of(String channel) {
+        switch (channel) {
+            case "EMAIL": return new EmailNotifier();
+            case "SMS":   return new SmsNotifier();
+            default: throw new IllegalArgumentException("Unknown: " + channel);
+        }
+    }
+}</pre>
+</div>
+<div class="card keep">
+<h3>Strategy (used in the ATM answer)</h3>
+<p>A family of interchangeable algorithms behind one interface, chosen at runtime. Removes <code>if/else</code> chains; follows open/closed.</p>
+<pre class="plain">interface DispenseStrategy { Map&lt;Integer, Integer&gt; plan(int amount); }
+class LargestNotesFirst implements DispenseStrategy { ... }
+class KeepSmallNotes   implements DispenseStrategy { ... }
+
+class CashDispenser {
+    private DispenseStrategy strategy;          // injected, swappable
+    CashDispenser(DispenseStrategy s) { this.strategy = s; }
+    Map&lt;Integer, Integer&gt; dispense(int amt) { return strategy.plan(amt); }
+}</pre>
+<p class="small">Others to name: <strong>Builder</strong> (many optional fields: <code>User.builder().name(..).build()</code>), <strong>Observer</strong> (listeners, Spring <code>ApplicationEvent</code>, Angular RxJS), <strong>Adapter</strong>, <strong>Proxy</strong> (Spring AOP and <code>@Transactional</code>), <strong>Template method</strong> (<code>JdbcTemplate</code>), <strong>Singleton</strong> (J8B).</p>
+</div>
+</div>
+
+<div class="card keep">
+<h3>Design an ATM (Delhi NCR, 3 Dec: Strategy pattern, class diagram, SOLID){{r:1yc1avu}}</h3>
+<div class="grid2 small">
+<div>
+<p><strong>1. Clarify:</strong> withdraw, deposit, balance, PIN change; one bank or many; cash denominations; concurrency (one user per ATM, many ATMs per account).</p>
+<p><strong>2. Classes:</strong> <code>ATM</code> (id, location, state, <code>CashDispenser</code>, <code>CardReader</code>, <code>Screen</code>, <code>Keypad</code>) · <code>Card</code> (number, expiry) · <code>Account</code> (number, balance) · <code>Transaction</code> (abstract: id, amount, time, status) ← <code>Withdrawal</code>, <code>Deposit</code>, <code>BalanceEnquiry</code> · <code>BankService</code> interface (<code>authenticate</code>, <code>debit</code>, <code>credit</code>) · <code>DispenseStrategy</code>.</p>
+<p><strong>3. States</strong> (State pattern): Idle → CardInserted → Authenticated → TransactionSelected → Dispensing → Idle; 3 wrong PINs → card retained.</p>
+</div>
+<div>
+<p><strong>4. Withdraw flow:</strong> insert card → PIN → <code>BankService.authenticate</code> → enter amount → check ATM cash and daily limit → <code>BankService.debit</code> in a DB transaction (row lock on the account) → dispense → if dispensing fails, reverse the debit (compensation) → print receipt.</p>
+<p><strong>5. SOLID:</strong> each transaction type is its own class (S, O); ATM talks to the <code>BankService</code> interface, not a bank's implementation (D); <code>DispenseStrategy</code> swaps note plans (O).</p>
+<p><strong>6. Edge cases:</strong> network failure after debit (idempotent transaction id, reversal), two ATMs on one account (locking), not enough notes.</p>
+</div>
+</div>
+</div>
+
+<h2>System design vocabulary</h2>
+<div class="cols2">
+<div class="qa"><div class="q"><span class="qn">S01</span>Vertical vs horizontal scaling</div><div class="a"><p>Vertical: a bigger machine, simple but has a ceiling and a single point of failure. Horizontal: more machines behind a load balancer; needs stateless services (sessions in Redis or tokens), and the database becomes the bottleneck.{{r:1y7k1t6,1y06ckg}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">S02</span>Load balancing</div><div class="a"><p>Spreads requests across instances and removes unhealthy ones (health checks). Algorithms: round robin, weighted round robin, least connections, IP hash (sticky). L4 (TCP, e.g. AWS NLB) vs L7 (HTTP paths and headers, e.g. AWS ALB, Spring Cloud Gateway).{{r:1ycgph0}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">S03</span>Caching</div><div class="a"><p>Keep hot reads in memory (Redis, or Spring's <code>@Cacheable</code>). Cache-aside: read the cache, on a miss read the DB and fill the cache. Set a TTL; evict or update on writes; eviction policy LRU. Hard part: stale data. Layers: browser, CDN, app cache, DB buffer pool.</p></div></div>
+<div class="qa"><div class="q"><span class="qn">S04</span>Rate limiting</div><div class="a"><p>Token bucket (N tokens, refilled at rate r; a request takes one) or a sliding-window counter per user or IP in Redis, enforced at the gateway; return 429 Too Many Requests.</p></div></div>
+<div class="qa"><div class="q"><span class="qn">S05</span>Database scaling</div><div class="a"><p>Indexes first; then read replicas (writes to the primary, reads from replicas; replication lag); then partitioning or sharding by a key (user_id); caching in front.</p></div></div>
+<div class="qa"><div class="q"><span class="qn">S06</span>Sync vs async</div><div class="a"><p>Synchronous REST when the caller needs the answer now; a queue (Kafka, RabbitMQ) for side effects such as email, invoices, notifications. Async smooths spikes and decouples services.</p></div></div>
+</div>
+
+<h2>Scenario questions that were actually asked</h2>
+<div class="qa star"><div class="q"><span class="qn">SC1</span>The session refreshes every 10 minutes and breaks checkout during payment. Fix it. (Chennai){{r:1y86jqk}}</div><div class="a"><p>Keep it on the server. Use a sliding session: every authenticated request extends the expiry, so an active user never times out mid-flow. With JWTs: a short access token plus a refresh token in an HttpOnly cookie; the client refreshes silently before expiry and retries a 401 once. Make the payment step idempotent (an order id / idempotency key) so a retry after re-login can't charge twice, and keep the cart server-side so nothing is lost. The candidate's idea of a hashed token in client storage was called insecure.</p></div></div>
+<div class="qa star"><div class="q"><span class="qn">SC2</span>Upload a 2.5 GB file so a network drop doesn't restart it. (Chennai){{r:1y86jqk}}</div><div class="a"><p>Chunked, resumable upload: split into, say, 5–10 MB parts, upload each with its index and a checksum, the server records which parts arrived, and on reconnect the client asks "what do you have?" and sends the rest; then the server assembles the file and checks the total hash. On AWS this is S3 multipart upload with pre-signed URLs, so the file doesn't pass through your app server. Upload several parts in parallel. This answer was accepted.</p></div></div>
+<div class="qa star"><div class="q"><span class="qn">SC3</span>An API must return one employee out of 100,000 rows quickly. (Chennai){{r:1y86jqk}}</div><div class="a"><p>Query by an indexed column (<code>WHERE id = ?</code> on the primary key, or add an index on the lookup column) so the database does an O(log n) B-tree lookup instead of a full scan; select only the needed columns; use a prepared statement; cache hot records with a TTL; for lists, paginate. Don't load rows into Java and search there (the candidate's answer).</p></div></div>
+<div class="qa"><div class="q"><span class="qn">SC4</span>Someone keeps hitting "resend OTP", even from Postman. (3 Dec){{r:1ybwx06}}</div><div class="a"><p>A UI timer is not security. Server-side rate limit per phone number and per IP (e.g. 1 per 30 s, 5 per hour) with exponential backoff, stored in Redis with expiry; return 429; add CAPTCHA after a few attempts; alert on abuse.</p></div></div>
+<div class="qa"><div class="q"><span class="qn">SC5</span>Repeated failed logins. (Hyderabad){{r:1yc33tk}}</div><div class="a"><p>Count failures per account and IP; lock or delay after N (progressive delay), CAPTCHA, notify the user; never reveal whether the username or the password was wrong; store passwords as BCrypt hashes.</p></div></div>
+<div class="qa"><div class="q"><span class="qn">SC6</span>Make a UI work on every screen size without Bootstrap. (Chennai){{r:1y86jqk}}</div><div class="a"><p>A viewport meta tag, fluid units (%, rem, vw), CSS Flexbox and Grid, media queries at breakpoints, responsive images (<code>max-width: 100%</code>, <code>srcset</code>). In Angular, the same CSS in component styles.</p></div></div>
+
+<h2>Git (7 reports) <span class="tag should">Should</span></h2>
+<div class="grid2">
+<div class="card keep">
+<h3>"Push your code to main" on paper{{r:1y86jqk}}</h3>
+<pre class="plain">git status                      # what changed, which branch
+git switch -c feature/login     # work on a branch, not main
+git add src/LoginController.java
+git commit -m "Add login endpoint with validation"
+git fetch origin
+git rebase origin/main          # or: git merge origin/main
+# fix conflicts: edit files, git add them, git rebase --continue
+git push -u origin feature/login
+# open a pull request -> review -> merge into main</pre>
+<p class="small">The candidate who wrote pull → add → commit → push heard "very good".{{r:1y86jqk}} Mention that teams protect <code>main</code> and merge through reviewed PRs.</p>
+</div>
+<div class="card keep">
+<h3>Concepts</h3>
+<ul class="small">
+<li><strong>merge vs rebase:</strong> merge keeps history and adds a merge commit; rebase replays your commits on top of the target for a straight line. Don't rebase commits others already pulled.{{r:1ybtbnv}}</li>
+<li><strong>cherry-pick:</strong> copy one commit onto the current branch (a hotfix from main to a release branch).</li>
+<li><strong>revert vs reset:</strong> <code>revert</code> adds a new commit that undoes one: safe on shared branches. <code>reset --hard</code> moves the branch back and deletes later history: local only.{{r:1ycgjbl}}</li>
+<li><strong>merge conflict:</strong> both sides changed the same lines; Git marks <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; ======= &gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>; you edit, <code>git add</code>, continue.{{r:1yd6xlp}}</li>
+<li><strong>fetch vs pull:</strong> fetch downloads; pull = fetch + merge (or rebase).</li>
+<li><strong>stash:</strong> park uncommitted work; <code>git stash pop</code> brings it back.</li>
+</ul>
+</div>
+</div>
+</section>
