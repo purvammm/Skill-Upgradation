@@ -1,0 +1,84 @@
+<section class="chapter" id="java8">
+<h1><span class="num">12</span>Java 8 to 25: functional style and new features</h1>
+<p class="lede">Java 8 changed how Java is written: lambdas, streams, Optional and the date-time API. Pune's L2 round asked for Stream code. The second half lists what each later version added, so you can answer "which Java version do you use and what's new in it?".</p>
+
+<h2>Functional interfaces and lambdas <span class="tag must">Must</span></h2>
+<p>A <strong>functional interface</strong> has exactly one abstract method (it may have default and static methods); <code>@FunctionalInterface</code> makes the compiler check it. A <strong>lambda</strong> is a short way to implement one: <code>(params) -&gt; expression</code> or <code>(params) -&gt; { statements; }</code>. Parameter types are usually inferred. A lambda can use local variables only if they are <strong>effectively final</strong> (never reassigned), because it captures their values. Inside a lambda <code>this</code> means the enclosing object (unlike in an anonymous class).</p>
+<table class="compact keep">
+<thead><tr><th>Interface (<code>java.util.function</code>)</th><th>Method</th><th>Shape</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td><code>Predicate&lt;T&gt;</code></td><td><code>test</code></td><td>T → boolean</td><td><code>s -&gt; s.isEmpty()</code>; <code>and, or, negate</code></td></tr>
+<tr><td><code>Function&lt;T,R&gt;</code></td><td><code>apply</code></td><td>T → R</td><td><code>String::length</code>; <code>andThen, compose</code></td></tr>
+<tr><td><code>Consumer&lt;T&gt;</code></td><td><code>accept</code></td><td>T → void</td><td><code>System.out::println</code></td></tr>
+<tr><td><code>Supplier&lt;T&gt;</code></td><td><code>get</code></td><td>() → T</td><td><code>ArrayList::new</code></td></tr>
+<tr><td><code>UnaryOperator&lt;T&gt;</code>, <code>BinaryOperator&lt;T&gt;</code></td><td><code>apply</code></td><td>T → T; (T, T) → T</td><td><code>String::toUpperCase</code>; <code>Integer::sum</code></td></tr>
+<tr><td><code>BiFunction&lt;T,U,R&gt;</code>, <code>BiConsumer</code>, <code>BiPredicate</code></td><td></td><td>two arguments</td><td><code>map.forEach((k, v) -&gt; …)</code></td></tr>
+<tr><td><code>IntPredicate</code>, <code>ToIntFunction</code>, <code>IntUnaryOperator</code>…</td><td></td><td>primitive versions avoid boxing</td><td></td></tr>
+<tr><td>Older ones</td><td></td><td><code>Runnable</code>, <code>Callable</code>, <code>Comparator</code></td><td></td></tr>
+</tbody>
+</table>
+<p><strong>Method references</strong>, four kinds: static (<code>Integer::parseInt</code>), bound instance (<code>System.out::println</code>), unbound instance of an arbitrary object (<code>String::toUpperCase</code>, where the first argument becomes the receiver), constructor (<code>ArrayList::new</code>).</p>
+{{run:R27}}
+
+<h2>Streams <span class="tag must">Must</span></h2>
+<p>A stream is a pipeline of operations over a sequence of elements: a <strong>source</strong> (<code>list.stream()</code>, <code>Arrays.stream</code>, <code>Stream.of</code>, <code>IntStream.range</code>, <code>Files.lines</code>), zero or more <strong>intermediate</strong> operations, and one <strong>terminal</strong> operation. Streams don't store data and don't change the source.</p>
+<table class="compact keep">
+<thead><tr><th>Intermediate (lazy, return a Stream)</th><th>Terminal (run the pipeline)</th></tr></thead>
+<tbody>
+<tr><td><code>filter</code>, <code>map</code>, <code>mapToInt</code>, <code>flatMap</code>, <code>distinct</code>, <code>sorted</code>, <code>sorted(cmp)</code>, <code>peek</code>, <code>limit</code>, <code>skip</code>, <code>takeWhile</code>/<code>dropWhile</code> (9), <code>boxed</code></td>
+<td><code>collect</code>, <code>toList()</code> (16), <code>forEach</code>, <code>reduce</code>, <code>count</code>, <code>min</code>/<code>max</code>, <code>sum</code>/<code>average</code> (primitive streams), <code>anyMatch</code>/<code>allMatch</code>/<code>noneMatch</code>, <code>findFirst</code>/<code>findAny</code>, <code>toArray</code></td></tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Lazy:</strong> nothing runs until the terminal operation; then each element flows through the whole pipeline one at a time, and short-circuiting operations (<code>findFirst</code>, <code>anyMatch</code>, <code>limit</code>) stop early.</li>
+<li><strong>Single use:</strong> a stream can be consumed once; a second terminal operation throws <code>IllegalStateException</code>.</li>
+<li><strong>map vs flatMap:</strong> map turns each element into one element; flatMap turns each into a stream and flattens them (list of lists → one list).</li>
+<li><strong>Collectors:</strong> <code>toList</code>, <code>toSet</code>, <code>toMap(key, value, merge)</code> (throws on duplicate keys without a merge function), <code>joining</code>, <code>groupingBy</code> (with a downstream collector: <code>counting</code>, <code>summingInt</code>, <code>mapping</code>, <code>maxBy</code>), <code>partitioningBy</code> (true/false), <code>summarizingInt</code>.</li>
+<li><strong>Parallel streams</strong> (<code>parallelStream()</code>) split work across the common ForkJoinPool. They help only for large, CPU-bound, independent work; they hurt for small lists, I/O, ordered or stateful operations, and shared mutable state.</li>
+<li>Stream vs loop: streams are declarative and easy to combine; loops are easier to debug, allow early return and checked exceptions, and are sometimes faster. Use whichever reads better.</li>
+</ul>
+{{run:R24}}
+{{run:R25}}
+<p>More stream answers (count by department, second highest salary, top earner per group) are in card J8A of the dossier, reprinted here:</p>
+{{code:J8A}}
+
+<h2>Optional</h2>
+<p><code>Optional&lt;T&gt;</code> is a box that holds a value or nothing, meant as a <strong>return type</strong> for "might not exist" (<code>findById</code>, <code>findFirst</code>), so callers can't forget the empty case. Create with <code>Optional.of(x)</code> (throws on null), <code>ofNullable(x)</code>, <code>empty()</code>. Use with <code>map</code>, <code>filter</code>, <code>orElse</code> (always evaluates its argument), <code>orElseGet</code> (lazy), <code>orElseThrow</code>, <code>ifPresent</code>, <code>ifPresentOrElse</code> (9). Avoid <code>get()</code> without a check, and don't use Optional for fields, parameters or collections (return an empty collection instead).</p>
+{{run:R26}}
+
+<h2>The date-time API (<code>java.time</code>)</h2>
+<p>Replaces the mutable, error-prone <code>Date</code> and <code>Calendar</code>. Classes are immutable and thread-safe. <code>LocalDate</code> (a date), <code>LocalTime</code>, <code>LocalDateTime</code> (no zone), <code>ZonedDateTime</code> (with <code>ZoneId</code>), <code>Instant</code> (a point on the UTC timeline: store this in databases), <code>Duration</code> (time-based: hours, minutes), <code>Period</code> (date-based: years, months, days), <code>DateTimeFormatter</code> (thread-safe, unlike <code>SimpleDateFormat</code>), <code>ChronoUnit.DAYS.between</code>.</p>
+{{run:R28}}
+
+<h2>Other Java 8 additions</h2>
+<p>Default and static interface methods (chapter 8), <code>forEach</code> on Iterable and Map, <code>Map.merge/compute</code>, <code>String.join</code>, <code>StringJoiner</code>, <code>Base64</code>, <code>CompletableFuture</code>, Metaspace replacing PermGen, and the <code>Collectors</code> utility.</p>
+
+<h2>Java 9 to 25 <span class="tag should">Should</span></h2>
+<table class="compact keep">
+<thead><tr><th>Version</th><th>What to remember</th></tr></thead>
+<tbody>
+<tr><td>9 (2017)</td><td>Module system (JPMS, <code>module-info.java</code>), <code>jshell</code>, <code>List.of/Set.of/Map.of</code>, private interface methods, <code>Stream.takeWhile/dropWhile/iterate</code> with a predicate, <code>Optional.ifPresentOrElse</code>, G1 becomes the default GC</td></tr>
+<tr><td>10</td><td><code>var</code> for local variables (type inferred; still statically typed)</td></tr>
+<tr><td><strong>11 LTS</strong> (2018)</td><td><code>String.isBlank/strip/lines/repeat</code>, <code>Files.readString/writeString</code>, the standard <code>HttpClient</code>, run a single source file with <code>java Hello.java</code>, <code>var</code> in lambda parameters; Java EE and CORBA modules removed</td></tr>
+<tr><td>12–13</td><td>Switch expressions and text blocks as previews</td></tr>
+<tr><td>14</td><td>Switch expressions final (<code>case A, B -&gt;</code>, <code>yield</code>); helpful NullPointerException messages</td></tr>
+<tr><td>15</td><td>Text blocks (<code>"""…"""</code>) final</td></tr>
+<tr><td>16</td><td>Records final; pattern matching for <code>instanceof</code> final; <code>Stream.toList()</code></td></tr>
+<tr><td><strong>17 LTS</strong> (2021)</td><td>Sealed classes final; strong encapsulation of JDK internals; the baseline for Spring Boot 3</td></tr>
+<tr><td>18–20</td><td>UTF-8 by default (18), simple web server (18), finalization deprecated (18)</td></tr>
+<tr><td><strong>21 LTS</strong> (2023)</td><td><strong>Virtual threads</strong>, pattern matching for <code>switch</code>, record patterns, <strong>sequenced collections</strong> (<code>getFirst</code>, <code>getLast</code>, <code>reversed</code>), generational ZGC</td></tr>
+<tr><td>22–24</td><td>Unnamed variables <code>_</code> (22), Foreign Function &amp; Memory API (22), stream gatherers (24), virtual threads no longer pinned by <code>synchronized</code> (24)</td></tr>
+<tr><td><strong>25 LTS</strong> (Sep 2025)</td><td>Compact source files and instance <code>main</code> methods, flexible constructor bodies (statements before <code>super(…)</code>), module import declarations, scoped values</td></tr>
+</tbody>
+</table>
+<p>LTS releases come every two years (17, 21, 25); companies stay on them. Your capstone guide targets Java 17 with Spring Boot 4.1; the training series used Java 17 with Spring Boot 3.{{w:tcs-sessions}}{{w:jep-list}}</p>
+
+<h3>Records, sealed types and pattern matching</h3>
+<p>A <strong>record</strong> is a transparent, immutable data carrier: <code>record Money(String currency, long paise) {}</code> generates a canonical constructor, private final fields, accessors (<code>paise()</code>, not <code>getPaise()</code>), <code>equals</code>, <code>hashCode</code> and <code>toString</code>. A compact constructor validates or normalises. Records can implement interfaces and have static and instance methods, but can't extend a class or add instance fields. Good for DTOs, API responses and map keys.</p>
+{{run:M01}}
+<p>A <strong>sealed</strong> interface or class lists exactly which types may extend it (<code>permits</code>). The compiler then knows every case, so a <code>switch</code> over it needs no <code>default</code> and fails to compile if you forget a case. <strong>Pattern matching</strong> tests a type and binds a variable in one step, in <code>instanceof</code> and in <code>switch</code> (with <code>when</code> guards and record deconstruction).</p>
+{{run:M02}}
+{{run:M03}}
+{{run:M04}}
+<div class="say"><p>"I work mostly on Java 17, and I'm comfortable with 21's features. Day to day that means records for DTOs, switch expressions, text blocks for SQL or JSON, var for long generic types, and streams. Java 21's virtual threads let blocking request-per-thread code scale without going reactive, and Spring Boot can switch them on with one property."</p></div>
+</section>

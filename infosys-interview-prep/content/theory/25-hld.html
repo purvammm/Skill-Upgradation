@@ -1,0 +1,78 @@
+<section class="chapter" id="hld">
+<h1><span class="num">25</span>System design basics</h1>
+<p class="lede">Two interviewers' feedback was "learn basic system design", and candidates were asked about scaling, caching, load balancers (ALB vs NLB, weighted round robin), CAP and distributed locks for double booking. A Reddit reply said "design Uber and WhatsApp" was enough preparation for SP L1. This chapter gives the vocabulary, the numbers and four short worked designs.</p>
+
+<h2>How to run a design answer (about 20 minutes)</h2>
+<ol>
+<li><strong>Requirements.</strong> Functional: what users can do (post, follow, see a feed). Non-functional: scale (users, requests per second), latency, availability, consistency needs, data retention.</li>
+<li><strong>Estimates.</strong> 10 million daily users × 20 requests = 200 million a day ≈ 2,300 per second on average; assume peaks of 3–5× that. Storage = items per day × size × days kept.</li>
+<li><strong>API.</strong> The main endpoints: <code>POST /rides</code>, <code>GET /rides/{id}</code>.</li>
+<li><strong>Data model.</strong> Tables or documents, keys, which database and why.</li>
+<li><strong>High-level diagram.</strong> Clients → CDN → load balancer → stateless services → cache → database; queues for async work.</li>
+<li><strong>Deep dive</strong> into the hardest part (matching drivers, fan-out of messages, generating short codes).</li>
+<li><strong>Bottlenecks and trade-offs</strong>: single points of failure, hot keys, what happens when a component dies.</li>
+</ol>
+
+<h2>Building blocks <span class="tag must">Must</span></h2>
+<dl class="terms wide">
+<dt>Vertical vs horizontal scaling</dt><dd>A bigger machine (simple, but has a ceiling and is a single point of failure) vs more machines behind a load balancer (unlimited in principle, needs <strong>stateless</strong> services: keep sessions in Redis or in tokens, files in object storage).</dd>
+<dt>Load balancer</dt><dd>Spreads traffic and removes unhealthy instances (health checks). <strong>L4</strong> (TCP/UDP, very fast: AWS NLB) vs <strong>L7</strong> (HTTP: routes by path or header, terminates TLS: AWS ALB, Nginx, Spring Cloud Gateway). Algorithms: round robin, <strong>weighted round robin</strong> (bigger machines get proportionally more), least connections, least response time, IP hash (sticky). Run two load balancers for redundancy.</dd>
+<dt>Caching</dt><dd>Keep hot data in memory: browser → CDN → application cache (Caffeine) → distributed cache (Redis, Memcached) → database buffer pool. Strategies: <strong>cache-aside</strong> (read the cache; on a miss read the DB and fill the cache; the most common), <strong>read-through</strong>, <strong>write-through</strong> (write the cache and DB together: consistent, slower writes), <strong>write-behind</strong> (write the cache, flush to the DB later: fast, risk of loss). Eviction: LRU, LFU, TTL. The hard parts: invalidation (stale data), a <strong>stampede</strong> when a hot key expires (lock or refresh early), hot keys.</dd>
+<dt>CDN</dt><dd>Edge servers near users cache static files and media (and some API responses), cutting latency and load.</dd>
+<dt>Replication</dt><dd>Copies of the data. <strong>Leader–follower:</strong> writes go to the leader, reads can go to followers (replication lag means a follower may be slightly stale: read your own writes from the leader). <strong>Multi-leader / leaderless</strong> (Cassandra, DynamoDB) for availability across regions, with conflict resolution.</dd>
+<dt>Sharding (partitioning)</dt><dd>Split rows across databases by a <strong>shard key</strong>: by range (dates; risk of hot shards), by hash (even spread; range queries get harder), by directory (a lookup table). Cross-shard joins and transactions become hard, so choose the key from the main access pattern (user_id).</dd>
+<dt>Consistent hashing</dt><dd>Put servers and keys on a hash ring; a key belongs to the next server clockwise. Adding or removing a server moves only about 1/n of the keys instead of nearly all of them; virtual nodes even out the load. Used by Cassandra, DynamoDB, CDNs and distributed caches.</dd>
+<dt>Message queue</dt><dd>Decouples producers from consumers, absorbs spikes, enables retries and fan-out (Kafka, RabbitMQ, SQS; chapter 18).</dd>
+<dt>Rate limiting</dt><dd>Protects services. <strong>Token bucket</strong> (tokens refill at a fixed rate; a request takes one; allows bursts up to the bucket size), <strong>leaky bucket</strong> (smooth constant outflow), <strong>fixed window</strong> counter (simple; spikes at window edges), <strong>sliding window</strong> log or counter (accurate). Usually at the gateway, with counters in Redis; return 429.</dd>
+<dt>Unique ids</dt><dd>Auto-increment (one database only), UUID (no coordination, 128 bits, not sortable; UUIDv7 is time-ordered), Snowflake-style 64-bit ids (timestamp + machine id + sequence: sortable and distributed).</dd>
+<dt>Object storage</dt><dd>S3-style storage for files, images and backups; serve through a CDN; upload large files with multipart upload and pre-signed URLs.</dd>
+</dl>
+
+<h2>Consistency and availability</h2>
+<ul>
+<li><strong>CAP:</strong> during a network partition a distributed system must give up consistency or availability. CP: refuse or error rather than return stale data (bank balances, inventory). AP: always answer, maybe stale (likes, view counts, product catalogue).</li>
+<li><strong>Consistency models:</strong> strong (every read sees the latest write), read-your-writes, monotonic reads, eventual (all replicas converge if writes stop).</li>
+<li><strong>Availability in nines:</strong> 99.9% = about 8.8 hours of downtime a year (43.8 minutes a month); 99.99% = about 52.6 minutes a year; 99.999% = about 5.3 minutes a year. Components in series multiply their availabilities (two 99.9% services in a chain ≈ 99.8%); redundant copies in parallel raise it.</li>
+<li><strong>Single point of failure:</strong> anything with one instance (one database, one load balancer). Remove with redundancy, failover and multiple availability zones.</li>
+</ul>
+
+<h2>Latency numbers to know (rounded)</h2>
+<table class="compact keep">
+<tbody>
+<tr><td>L1 cache reference</td><td>~1 ns</td></tr>
+<tr><td>Main memory reference</td><td>~100 ns</td></tr>
+<tr><td>Read 1 MB sequentially from memory</td><td>~3 μs (order of magnitude)</td></tr>
+<tr><td>SSD random read</td><td>~16–100 μs</td></tr>
+<tr><td>Round trip within a data centre</td><td>~0.5 ms</td></tr>
+<tr><td>Redis GET over the network</td><td>~0.5–1 ms</td></tr>
+<tr><td>Spinning disk seek</td><td>~2–10 ms</td></tr>
+<tr><td>Round trip India ↔ US</td><td>~200–250 ms</td></tr>
+</tbody>
+</table>
+<p>The point isn't the exact values: memory is about 1,000 times faster than SSD and about 100,000 times faster than a cross-continent round trip, so cache close to the user and avoid chatty network calls.</p>
+
+<h2>Worked designs</h2>
+<div class="card keep">
+<h3>URL shortener (TinyURL)</h3>
+<p class="small"><strong>Requirements:</strong> create a short link for a long URL; redirect quickly; links last years; reads outnumber writes about 100:1. <strong>API:</strong> <code>POST /urls {longUrl} → {code}</code>; <code>GET /{code}</code> → 301/302 redirect. <strong>Code:</strong> 7 characters of base62 (a–z, A–Z, 0–9) gives 62⁷ ≈ 3.5 trillion codes. Generate by encoding a unique id (from a counter service or Snowflake) in base62 (no collisions), or hash the URL and take 7 characters (check collisions). <strong>Storage:</strong> a key-value table code → long URL, created_at, owner (Cassandra/DynamoDB, or MySQL sharded by code). <strong>Reads:</strong> cache-aside in Redis for hot codes; a CDN can cache redirects. <strong>Choices:</strong> 301 (permanent, browsers cache it, fewer hits for analytics) vs 302 (every click reaches you, so you can count clicks). Analytics go to Kafka asynchronously so redirects stay fast. Rate-limit creation to stop abuse.</p>
+</div>
+<div class="card keep">
+<h3>Chat (WhatsApp, simplified)</h3>
+<p class="small"><strong>Requirements:</strong> one-to-one and group messages, delivered and read receipts, online status, offline delivery. <strong>Connections:</strong> each client keeps a <strong>WebSocket</strong> to a chat server; a session store (Redis) maps user → which server holds their connection. <strong>Send:</strong> A's server stores the message (Cassandra, partitioned by conversation id, ordered by time) and routes it to B's server through a message bus (Kafka); if B is offline, it's kept and a push notification goes out (FCM/APNs); B's client fetches missed messages on reconnect. <strong>Receipts:</strong> small status events flowing back the same way. <strong>Groups:</strong> fan-out per member on write for small groups. <strong>Presence:</strong> heartbeats with a TTL in Redis. <strong>Media:</strong> uploaded to object storage; the message carries a link. End-to-end encryption means servers only relay ciphertext.</p>
+</div>
+<div class="card keep">
+<h3>Ride hailing (Uber, simplified)</h3>
+<p class="small"><strong>Requirements:</strong> riders request rides, nearby drivers are matched, both see live location, fares are charged. <strong>Location:</strong> drivers send GPS every few seconds; store the latest position in an in-memory geospatial index (Redis GEO, or a grid of geohash/H3 cells) rather than a relational table. <strong>Matching:</strong> find available drivers in the rider's cell and its neighbours, rank by ETA, offer to one at a time with a timeout; use a lock or a conditional update so a driver can't accept two rides at once. <strong>Trip service:</strong> a state machine (requested → accepted → arrived → in progress → completed/cancelled) in a database with transactions. <strong>Live tracking:</strong> WebSockets. <strong>Pricing:</strong> base + distance + time × surge (demand/supply per cell). <strong>Payments:</strong> through a payment provider, with idempotency keys so retries don't double-charge. Events (trip completed) go to Kafka for receipts, analytics and driver payouts.</p>
+</div>
+<div class="card keep">
+<h3>Notification service</h3>
+<p class="small">Services publish "send notification" events to a queue; workers per channel (email, SMS, push) consume them, apply user preferences and templates, call providers (SES, an SMS gateway, FCM) with retries and exponential backoff, and move repeated failures to a dead-letter queue. Store a notification id to deduplicate (idempotency), rate-limit per user, and record status for "delivered/failed" queries.</p>
+</div>
+
+<h3>The scenario questions from the interviews</h3>
+<ul>
+<li><strong>Two users book the same seat:</strong> a unique constraint on (show, seat) for confirmed bookings, or a conditional update <code>UPDATE seat SET status = 'HELD', held_by = ? WHERE id = ? AND status = 'FREE'</code> (one row updated = you got it), with a hold that expires if payment doesn't finish (Redis key with a TTL, or a held_until column). Across services, a distributed lock (Redis <code>SET key value NX PX 30000</code>) is possible, but the database guarantee is what you rely on.</li>
+<li><strong>Session expiring during payment, 2.5 GB upload, fetch one of 100k rows fast, OTP abuse, repeated failed logins:</strong> worked answers are in §9 of the prep dossier.</li>
+</ul>
+<div class="say"><p>"I'd keep the services stateless behind a load balancer so I can scale them horizontally, put Redis in front of the database with cache-aside for hot reads, use read replicas for read-heavy traffic and shard by user id only when one primary can't handle the writes. Slow side effects go through a queue. For anything involving money or seats I choose consistency: database constraints and transactions, with idempotency keys on retries."</p></div>
+</section>

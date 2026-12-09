@@ -1,0 +1,139 @@
+<section class="chapter" id="os">
+<div class="partlabel">Part E · CS fundamentals</div>
+<h1><span class="num">22</span>Operating systems</h1>
+<p class="lede">Reported OS questions: process vs thread, semaphore, multithreading, deadlock, Banker's algorithm, Round Robin, context switching, page faults, scheduling and thrashing. Every numeric example below (Gantt charts, waiting times, page faults, Banker's safe sequence, disk head movement) was computed by a script and checked against the standard textbook answers.{{w:silberschatz}}</p>
+
+<h2>What an OS does</h2>
+<p>An operating system manages hardware and gives programs a simpler, safer machine: <strong>process management</strong> (create, schedule, terminate), <strong>memory management</strong> (allocate, protect, virtual memory), <strong>file systems</strong>, <strong>device and I/O management</strong> (drivers, buffering), <strong>security and protection</strong>, and the user interface (shell, GUI). Types: batch, multiprogramming and time-sharing (all modern desktops), real-time (hard deadlines: avionics, ABS brakes), distributed, embedded, mobile.</p>
+<dl class="terms wide">
+<dt>Kernel</dt><dd>The core that runs in privileged <strong>kernel mode</strong>. <strong>Monolithic</strong> (Linux: drivers and file systems inside the kernel; fast) vs <strong>microkernel</strong> (only scheduling, memory and IPC in the kernel, the rest as user processes; more robust, slower), and hybrids (Windows, macOS).</dd>
+<dt>User mode vs kernel mode</dt><dd>User programs can't touch hardware or other processes' memory. A <strong>system call</strong> (<code>read</code>, <code>write</code>, <code>fork</code>, <code>exec</code>, <code>open</code>) traps into the kernel, which does the privileged work and returns. Interrupts (timer, keyboard, disk) also switch to kernel mode.</dd>
+<dt>Booting</dt><dd>Firmware (BIOS/UEFI) → bootloader (GRUB) → kernel → init/systemd → services and login.</dd>
+</dl>
+
+<h2>Processes <span class="tag must">Must</span></h2>
+<p>A <strong>program</strong> is a passive file; a <strong>process</strong> is a program in execution, with its own address space: code (text), data (globals), heap (dynamic memory) and stack (calls), plus open files and registers. The OS keeps a <strong>process control block (PCB)</strong> per process: process id, state, program counter, registers, scheduling priority, memory maps, open files, accounting.</p>
+<pre class="diagram">          admitted         scheduler dispatch            exit
+  NEW ─────────────▶ READY ─────────────────▶ RUNNING ──────────▶ TERMINATED
+                       ▲   ◀──── interrupt / time slice over ────┘ │
+                       │                                            │ I/O or event wait
+                       └──────────── I/O or event done ──── WAITING ◀┘</pre>
+<ul>
+<li><strong>Context switch:</strong> saving the running process's state into its PCB and loading another's. It's pure overhead (and flushes caches and the TLB), which is why the time slice can't be too small.</li>
+<li><strong><code>fork()</code></strong> creates a child that is a copy of the parent (copy-on-write pages); it returns 0 in the child and the child's id in the parent. <code>exec()</code> replaces the process's program. <strong>Zombie:</strong> finished but its parent hasn't collected the exit status with <code>wait()</code>. <strong>Orphan:</strong> its parent died; init adopts it.</li>
+<li><strong>Schedulers:</strong> long-term (which jobs enter memory), short-term / CPU scheduler (which ready process runs next, every few milliseconds), medium-term (swaps processes out and in).</li>
+<li><strong>Inter-process communication:</strong> pipes (one-way byte stream between related processes), named pipes (FIFOs), message queues, <strong>shared memory</strong> (fastest, needs synchronisation), sockets (also across machines), signals.</li>
+</ul>
+
+<h2>Threads</h2>
+<table class="compact keep">
+<thead><tr><th></th><th>Process</th><th>Thread</th></tr></thead>
+<tbody>
+<tr><td>Memory</td><td>own address space</td><td>shares the process's code, data, heap and files; own stack, registers, program counter</td></tr>
+<tr><td>Create / switch</td><td>expensive</td><td>cheap</td></tr>
+<tr><td>Communication</td><td>IPC (pipes, sockets, shared memory)</td><td>shared variables (needs synchronisation)</td></tr>
+<tr><td>Failure</td><td>isolated</td><td>a crashing thread can take the process down</td></tr>
+<tr><td>Example</td><td>each Chrome tab</td><td>Tomcat request threads in one JVM</td></tr>
+</tbody>
+</table>
+<p><strong>User-level threads</strong> are managed by a library (fast, but one blocking call blocks them all); <strong>kernel threads</strong> are scheduled by the OS. Models: many-to-one, one-to-one (Linux, Windows; Java platform threads), many-to-many (Java 21 virtual threads are M:N over carrier threads).</p>
+
+<h2>CPU scheduling <span class="tag must">Must</span></h2>
+<dl class="terms wide">
+<dt>Criteria</dt><dd>CPU utilisation and throughput (higher is better); <strong>turnaround time</strong> = completion − arrival; <strong>waiting time</strong> = turnaround − burst; <strong>response time</strong> = first run − arrival (lower is better).</dd>
+<dt>Preemptive vs not</dt><dd>Preemptive schedulers can take the CPU away (time slice over, a higher-priority arrival); non-preemptive ones let a process run until it blocks or finishes.</dd>
+</dl>
+<table class="compact keep">
+<thead><tr><th>Algorithm</th><th>Rule</th><th>Pros</th><th>Cons</th></tr></thead>
+<tbody>
+<tr><td>FCFS</td><td>first come, first served</td><td>simple, fair in order</td><td><strong>convoy effect</strong>: short jobs wait behind a long one</td></tr>
+<tr><td>SJF</td><td>shortest burst next (non-preemptive)</td><td>minimum average waiting time</td><td>needs burst estimates; long jobs can starve</td></tr>
+<tr><td>SRTF</td><td>shortest <em>remaining</em> time next (preemptive SJF)</td><td>even lower average waiting</td><td>starvation, more context switches</td></tr>
+<tr><td>Priority</td><td>highest priority next (either mode)</td><td>important work first</td><td>starvation, fixed by <strong>ageing</strong> (raise priority as a process waits)</td></tr>
+<tr><td>Round Robin</td><td>each gets a time quantum in turn</td><td>fair, good response time</td><td>quantum too big → FCFS; too small → switching overhead</td></tr>
+<tr><td>Multilevel (feedback) queue</td><td>several queues with their own rules; processes move between them</td><td>favours interactive jobs; what real OSes approximate</td><td>complex to tune</td></tr>
+</tbody>
+</table>
+<p><strong>Worked example.</strong> Four processes; Round Robin puts processes that arrive during a slice in the queue before the process whose slice just ended.</p>
+{{calc:sched}}
+<p>SRTF gives the lowest average waiting time (6.5) and Round Robin the highest here (12.75), but Round Robin gives every process the CPU within one cycle, which is what interactive systems care about.</p>
+
+<h2>Synchronization <span class="tag must">Must</span></h2>
+<p>A <strong>race condition</strong> happens when the result depends on the order in which processes or threads touch shared data. The code that touches it is the <strong>critical section</strong>, and a solution must give: <strong>mutual exclusion</strong> (one at a time), <strong>progress</strong> (if nobody is inside, someone who wants in gets in), and <strong>bounded waiting</strong> (nobody waits forever). Peterson's algorithm solves it for two processes in software; real systems use hardware atomic instructions (test-and-set, compare-and-swap) to build locks.</p>
+<dl class="terms wide">
+<dt>Mutex</dt><dd>A lock with an owner: acquire before the critical section, release after; only the owner releases.</dd>
+<dt>Semaphore</dt><dd>An integer S with two atomic operations: <code>wait(S)</code> / P: decrement, and block if it becomes negative; <code>signal(S)</code> / V: increment, and wake a waiter. A <strong>binary semaphore</strong> (0/1) works like a lock without ownership; a <strong>counting semaphore</strong> (initial value N) lets N in at once (a pool of N printers or DB connections).</dd>
+<dt>Monitor</dt><dd>A language construct that wraps shared data with procedures that run under mutual exclusion, plus condition variables (wait/signal). Java's <code>synchronized</code> + <code>wait/notify</code> is a monitor.</dd>
+<dt>Spinlock</dt><dd>Busy-waits in a loop instead of sleeping; good only for very short waits on multi-core machines.</dd>
+</dl>
+<h3>Classic problems</h3>
+<pre class="diagram">Producer-consumer (bounded buffer of N):  semaphores  mutex = 1, empty = N, full = 0
+  producer: wait(empty); wait(mutex); add item;    signal(mutex); signal(full)
+  consumer: wait(full);  wait(mutex); remove item; signal(mutex); signal(empty)
+  (taking mutex before empty can deadlock when the buffer is full)
+
+Readers-writers: many readers may read together; a writer needs exclusive access.
+  readcount protected by a mutex; the first reader locks out writers, the last reader lets them in.
+  Variants favour readers (writers can starve) or writers.
+
+Dining philosophers: 5 philosophers, 5 forks, each needs both neighbours' forks.
+  Everyone picks up the left fork first → deadlock. Fixes: pick forks in a global order
+  (lowest number first), allow at most 4 at the table, or pick both forks atomically.</pre>
+
+<h2>Deadlock <span class="tag must">Must</span></h2>
+<p>A set of processes is deadlocked when each waits for a resource held by another in the set. All four <strong>Coffman conditions</strong> must hold: <strong>mutual exclusion</strong> (a resource can't be shared), <strong>hold and wait</strong> (holding one while waiting for another), <strong>no preemption</strong> (resources can't be taken away), <strong>circular wait</strong> (P1 waits for P2 … waits for P1). A <strong>resource allocation graph</strong> shows requests and assignments; with one instance per resource, a cycle means deadlock.</p>
+<table class="compact keep">
+<thead><tr><th>Strategy</th><th>How</th></tr></thead>
+<tbody>
+<tr><td>Prevention</td><td>break a condition: request all resources at once (no hold and wait), allow preemption, or number the resources and always request them in increasing order (no circular wait: the practical one)</td></tr>
+<tr><td>Avoidance</td><td>grant a request only if the system stays in a <strong>safe state</strong>: Banker's algorithm (needs each process's maximum demand in advance)</td></tr>
+<tr><td>Detection and recovery</td><td>let it happen, find cycles periodically, then kill a process or roll one back (databases do this)</td></tr>
+<tr><td>Ignore</td><td>the "ostrich algorithm": most desktop OSes, because deadlocks are rare and prevention is costly</td></tr>
+</tbody>
+</table>
+<p><strong>Banker's algorithm, worked.</strong> Five processes, three resource types A, B, C with 10, 5, 7 instances; Available = (3, 3, 2). A state is safe if there is an order in which every process can get its remaining need and finish, returning its allocation. The scan repeats over P0..P4 and lets the first process whose need fits the current Work finish.</p>
+{{calc:bankers}}
+<p>The system is in a safe state. Other safe orders exist too (the textbook lists &lt;P1, P3, P4, P2, P0&gt;); any one is enough. A request is granted only if, after pretending to grant it, a safe sequence still exists.</p>
+
+<h2>Memory management <span class="tag must">Must</span></h2>
+<dl class="terms wide">
+<dt>Logical vs physical address</dt><dd>Programs use logical (virtual) addresses; the MMU translates them to physical RAM addresses at runtime.</dd>
+<dt>Contiguous allocation</dt><dd>Each process gets one block. Placement: first fit, best fit, worst fit. Causes <strong>external fragmentation</strong>: free memory split into holes too small to use. Fixed by compaction (expensive) or by paging.</dd>
+<dt>Internal fragmentation</dt><dd>Wasted space <em>inside</em> an allocated block (a 4 KB page holding 1 KB of data).</dd>
+<dt>Paging</dt><dd>Split logical memory into fixed-size <strong>pages</strong> and physical memory into <strong>frames</strong> of the same size (often 4 KB). A <strong>page table</strong> maps page → frame. No external fragmentation; a little internal fragmentation in the last page. Address = page number + offset.</dd>
+<dt>TLB</dt><dd>Translation lookaside buffer: a small, fast cache of recent page-table entries. A hit avoids the extra memory access for the page table.</dd>
+<dt>Multi-level / inverted page tables</dt><dd>Ways to keep page tables small for 64-bit address spaces.</dd>
+<dt>Segmentation</dt><dd>Variable-size logical segments (code, stack, heap) matching how programmers think; external fragmentation. x86 combines segmentation with paging.</dd>
+<dt>Virtual memory</dt><dd>Lets a process use more memory than physical RAM: only the pages in use stay in RAM, the rest on disk (swap). Also isolates processes and lets them share code pages.</dd>
+<dt>Demand paging, page fault</dt><dd>Pages load only when first touched. Touching a page that isn't in RAM raises a <strong>page fault</strong>: the OS finds a free frame (or evicts a page), reads the page from disk, updates the page table and restarts the instruction. Disk is about 100,000× slower than RAM, so the fault rate must be tiny.</dd>
+</dl>
+<h3>Page replacement, worked</h3>
+<p>Reference string 7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1 with 3 frames. <strong>FIFO</strong> evicts the page loaded earliest; <strong>LRU</strong> the page used least recently; <strong>Optimal</strong> the page whose next use is farthest away (impossible in practice because it needs the future, but it's the benchmark). F marks a fault.</p>
+{{calc:pagerep}}
+<p><strong>Belady's anomaly:</strong> with FIFO, more frames can mean <em>more</em> faults. For 1 2 3 4 1 2 5 1 2 3 4 5, FIFO makes 9 faults with 3 frames and 10 with 4 (computed by the same script). LRU and Optimal are "stack algorithms" and never show the anomaly. Real systems approximate LRU with a reference bit (the clock / second-chance algorithm).</p>
+<h3>Thrashing</h3>
+<p>When the processes' combined working sets don't fit in RAM, the system spends most of its time paging instead of computing: CPU utilisation collapses, and a naive scheduler that sees low CPU use adds more processes and makes it worse. Fixes: reduce the degree of multiprogramming (suspend or swap out processes), give each process its <strong>working set</strong> (the pages it used in a recent window), use page-fault-frequency control, or add RAM.</p>
+
+<h2>Files and disks</h2>
+<ul>
+<li><strong>File allocation:</strong> contiguous (fast, external fragmentation), linked (no fragmentation, slow random access; FAT keeps the links in a table), indexed (an index block per file; Unix <strong>inodes</strong> with direct and indirect pointers).</li>
+<li>An inode stores a file's metadata (owner, permissions, size, timestamps, block pointers) but not its name; directories map names to inode numbers. A <strong>hard link</strong> is another name for the same inode; a <strong>soft (symbolic) link</strong> is a file containing a path.</li>
+<li><strong>RAID:</strong> 0 striping (speed, no redundancy), 1 mirroring, 5 striping with distributed parity (survives one disk failure), 10 mirrored stripes.</li>
+</ul>
+<p><strong>Disk scheduling, worked</strong> (requests 98, 183, 37, 122, 14, 124, 65, 67; head at 53; cylinders 0–199). SCAN and LOOK move toward 0 first; the C- versions move toward 199 and count the jump back.</p>
+{{calc:disk}}
+<p>SSTF can starve far requests; SCAN ("elevator") and C-SCAN give more uniform waiting. SSDs have no moving head, so these matter only for spinning disks.</p>
+
+<h2>Other terms in one line each</h2>
+<table class="compact keep">
+<tbody>
+<tr><td>Starvation vs deadlock</td><td>one process waits indefinitely while others progress vs a group waits on each other forever</td></tr>
+<tr><td>Spooling</td><td>queueing output for a slow device (print spooler)</td></tr>
+<tr><td>Interrupt vs polling</td><td>the device signals the CPU vs the CPU keeps checking</td></tr>
+<tr><td>DMA</td><td>a controller moves data between device and memory without the CPU copying each byte</td></tr>
+<tr><td>Cache memory</td><td>small fast memory near the CPU (L1/L2/L3) holding recently used data; locality of reference makes it work</td></tr>
+<tr><td>32-bit vs 64-bit</td><td>address width: 4 GB address space vs effectively unlimited</td></tr>
+</tbody>
+</table>
+<div class="say"><p>"A process has its own address space; threads inside it share that memory but have their own stacks, so they're cheaper but need synchronisation. A deadlock needs mutual exclusion, hold and wait, no preemption and circular wait; in code I prevent it by always taking locks in the same order. Virtual memory keeps only the pages in use in RAM; touching a missing page causes a page fault, and if the working sets don't fit, the system thrashes."</p></div>
+</section>

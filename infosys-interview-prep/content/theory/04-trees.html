@@ -1,0 +1,102 @@
+<section class="chapter" id="trees">
+<h1><span class="num">4</span>Trees</h1>
+<p class="lede">Interviewers asked merge two BSTs (3 times), AVL trees, "why a red-black tree inside HashMap and not AVL", heap insertion, BST and B-tree uses, and "trees and their types". This chapter covers all of it.</p>
+
+<h2>Terminology</h2>
+<dl class="terms">
+<dt>Root, leaf, internal</dt><dd>The top node; nodes with no children; nodes with at least one child.</dd>
+<dt>Depth / level</dt><dd>Edges from the root to the node (root depth 0).</dd>
+<dt>Height</dt><dd>Edges on the longest path from the node down to a leaf. Some books count nodes instead; say which you mean. (The code here counts levels: an empty tree is 0, one node is 1.)</dd>
+<dt>Degree</dt><dd>Number of children. A binary tree has degree ≤ 2; an n-ary tree ≤ n.</dd>
+<dt>Subtree, ancestor, descendant, sibling</dt><dd>As in a family tree.</dd>
+</dl>
+
+<h2>Types of binary tree <span class="tag must">Must</span></h2>
+<table class="compact keep">
+<thead><tr><th>Type</th><th>Definition</th><th>Facts</th></tr></thead>
+<tbody>
+<tr><td>Full (strict)</td><td>every node has 0 or 2 children</td><td>leaves = internal nodes + 1</td></tr>
+<tr><td>Complete</td><td>all levels full except possibly the last, which fills left to right</td><td>can be stored in an array with no gaps: heaps</td></tr>
+<tr><td>Perfect</td><td>all internal nodes have 2 children and all leaves are on the same level</td><td>2<sup>h+1</sup> − 1 nodes for height h (edges)</td></tr>
+<tr><td>Balanced</td><td>heights of left and right subtrees differ by at most 1 at every node</td><td>height O(log n)</td></tr>
+<tr><td>Degenerate (skewed)</td><td>every node has one child</td><td>basically a linked list: height n − 1</td></tr>
+<tr><td>Binary search tree</td><td>left subtree &lt; node &lt; right subtree, at every node</td><td>in-order traversal is sorted</td></tr>
+</tbody>
+</table>
+<p>Facts: a binary tree with n nodes has n − 1 edges; level i holds at most 2<sup>i</sup> nodes; the minimum height of n nodes is ⌊log₂ n⌋.</p>
+
+<h2>Traversals <span class="tag must">Must</span></h2>
+<pre class="diagram">            50              Pre-order  (root, L, R): 50 30 20 40 70 60 80   copy a tree, prefix expressions
+          /    \            In-order   (L, root, R): 20 30 40 50 60 70 80   sorted for a BST
+        30      70          Post-order (L, R, root): 20 40 30 60 80 70 50   delete a tree, evaluate expressions
+       /  \    /  \         Level order (BFS):        [50] [30 70] [20 40 60 80]
+     20   40  60   80</pre>
+<p>Recursive traversals use O(h) stack. Iterative versions use an explicit stack (DFS orders) or a queue (level order). Morris traversal does in-order in O(1) extra space by temporarily threading right pointers. These outputs come from the tested code below.</p>
+{{code:T15}}
+
+<h2>Binary search tree operations <span class="tag must">Must</span></h2>
+<p>Search, insert and delete all walk one root-to-leaf path: O(h). That's O(log n) when the tree is balanced and O(n) when it degenerates (inserting sorted data into a plain BST gives a linked list). <strong>Delete</strong> has three cases: a leaf is removed; a node with one child is replaced by that child; a node with two children takes the value of its <strong>in-order successor</strong> (the smallest node in its right subtree), and then the successor is deleted from the right subtree (it has at most one child). The tests below run random inserts and deletes and compare with <code>TreeSet</code>.</p>
+{{code:T16}}
+{{code:T17}}
+<div class="say"><p>"To check a BST it isn't enough to compare each node with its children: 12 in the left subtree of 10 breaks the rule even if 12 is greater than its own parent 5. I pass down the allowed (low, high) range instead."</p></div>
+
+<h2>Merge two BSTs (asked 3 times)</h2>
+<p>In-order traversal of each gives two sorted lists in O(n + m); merge them as in merge sort; build a balanced BST by taking the middle element as the root and recursing on both halves. O(n + m) time and space. Without extra lists: convert both trees to sorted doubly linked lists in place, merge, and rebuild; or walk both with iterative in-order stacks to output the merged order in O(h₁ + h₂) space. Tested code: D06 in the prep dossier.</p>
+
+<h2>Balanced search trees</h2>
+<h3>AVL tree</h3>
+<p>A BST where, at every node, the <strong>balance factor</strong> = height(left) − height(right) is −1, 0 or +1. After an insert or delete, walk back up; at the first unbalanced node, fix it with rotations. Height ≤ about 1.44 log₂ n, so lookups are fast.</p>
+<pre class="diagram">Right rotation (fixes Left-Left)     Left rotation (fixes Right-Right)
+        z                y                z                  y
+       / \             /   \             / \               /   \
+      y   T4    →     x     z           T1  y      →      z     x
+     / \             / \   / \             / \           / \   / \
+    x   T3          T1 T2 T3 T4           T2  x         T1 T2 T3 T4
+   / \                                       / \
+  T1  T2                                    T3 T4
+
+Left-Right case:  left-rotate y, then right-rotate z.
+Right-Left case:  right-rotate y, then left-rotate z.</pre>
+<h3>Red-black tree</h3>
+<p>A BST whose nodes are coloured red or black with five rules: every node is red or black; the root is black; leaves (null) are black; a red node has black children (no two reds in a row); every path from a node to its descendant leaves has the same number of black nodes. Result: the longest path is at most twice the shortest, so height ≤ 2 log₂(n + 1). Inserts and deletes need at most 2–3 rotations plus recolouring.</p>
+<table class="compact keep">
+<thead><tr><th></th><th>AVL</th><th>Red-black</th></tr></thead>
+<tbody>
+<tr><td>Balance</td><td>strict (heights differ ≤ 1)</td><td>looser (≤ 2× path length)</td></tr>
+<tr><td>Lookups</td><td>slightly faster</td><td>slightly slower</td></tr>
+<tr><td>Inserts / deletes</td><td>more rotations</td><td>fewer rotations (≤ 2 per insert, ≤ 3 per delete)</td></tr>
+<tr><td>Used in</td><td>read-heavy indexes, some databases</td><td>Java <code>TreeMap</code>/<code>TreeSet</code>, HashMap tree bins, C++ <code>std::map</code>, Linux scheduler</td></tr>
+</tbody>
+</table>
+<div class="say"><p>"HashMap uses red-black trees for long buckets because buckets change often with puts and removes, and red-black trees need fewer rotations on updates while still guaranteeing O(log n). AVL is more strictly balanced, which only pays off when reads dominate."</p></div>
+
+<h3>B-tree and B+ tree (database indexes)</h3>
+<p>A <strong>B-tree</strong> of order m keeps up to m − 1 sorted keys and m children per node, all leaves at the same depth. Nodes are sized to a disk page, so the tree is very wide and shallow: a million keys need only 3–4 levels, so only 3–4 disk reads. A <strong>B+ tree</strong> keeps all records (or row pointers) in the leaves, internal nodes hold only keys for routing, and leaves are linked left to right, which makes range scans (<code>BETWEEN</code>, <code>ORDER BY</code>) a walk along the leaves. MySQL InnoDB, Oracle, PostgreSQL and SQL Server indexes are B+ trees.</p>
+
+<h3>Other trees worth one line each</h3>
+<ul>
+<li><strong>Trie</strong>: prefix tree of characters; insert/search/startsWith in O(length of the word); autocomplete, spell check, IP routing. Code below.</li>
+<li><strong>Heap</strong>: complete tree with the heap property (chapter 3).</li>
+<li><strong>Segment tree</strong>: range queries (sum, min) and point updates in O(log n), built in O(n).</li>
+<li><strong>Fenwick tree (BIT)</strong>: prefix sums with updates in O(log n), using <code>i &amp; −i</code>.</li>
+<li><strong>N-ary tree</strong>: file systems, the HTML DOM, org charts.</li>
+</ul>
+{{code:T18}}
+
+<h2>Common tree problems and their idea</h2>
+<table class="compact keep">
+<thead><tr><th>Problem</th><th>Idea</th></tr></thead>
+<tbody>
+<tr><td>Height / max depth</td><td>1 + max(left, right)</td></tr>
+<tr><td>Diameter</td><td>at each node, left height + right height; keep the max</td></tr>
+<tr><td>Balanced?</td><td>return −1 up the tree as soon as a subtree is unbalanced (T17)</td></tr>
+<tr><td>Same / symmetric tree</td><td>recurse on pairs (a.left, b.left) or (a.left, b.right)</td></tr>
+<tr><td>Lowest common ancestor</td><td>BST: first node between p and q. Any tree: the node where p and q come from different sides (T17)</td></tr>
+<tr><td>Level order, zigzag, right view</td><td>BFS level by level (T15)</td></tr>
+<tr><td>k-th smallest in a BST</td><td>in-order, stop at the k-th</td></tr>
+<tr><td>Path sum, root-to-leaf paths</td><td>DFS carrying the running sum or path</td></tr>
+<tr><td>Serialize / deserialize</td><td>pre-order with null markers</td></tr>
+<tr><td>Build from pre-order + in-order</td><td>first pre-order value is the root; its position in in-order splits left and right</td></tr>
+</tbody>
+</table>
+</section>

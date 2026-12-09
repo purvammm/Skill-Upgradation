@@ -1,0 +1,78 @@
+<section class="chapter" id="sorting">
+<h1><span class="num">2</span>Sorting and searching</h1>
+<p class="lede">Quick sort and merge sort were asked five times in the 2026 interviews, usually as "explain it with a picture and give the complexity", sometimes as code. Know all seven algorithms below at the level of "how, cost, stable?, when".</p>
+
+<h2>The comparison table <span class="tag must">Must</span></h2>
+<table class="compact keep">
+<thead><tr><th>Algorithm</th><th>Best</th><th>Average</th><th>Worst</th><th>Extra space</th><th>Stable</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Bubble</td><td>O(n)*</td><td>O(n²)</td><td>O(n²)</td><td>O(1)</td><td>Yes</td><td>*with the "no swaps → stop" flag</td></tr>
+<tr><td>Selection</td><td>O(n²)</td><td>O(n²)</td><td>O(n²)</td><td>O(1)</td><td>No</td><td>fewest swaps (n − 1)</td></tr>
+<tr><td>Insertion</td><td>O(n)</td><td>O(n²)</td><td>O(n²)</td><td>O(1)</td><td>Yes</td><td>best for small or nearly sorted data; online</td></tr>
+<tr><td>Merge</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td><td>Yes</td><td>predictable; good for linked lists and external sorting</td></tr>
+<tr><td>Quick</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n²)</td><td>O(log n) stack</td><td>No</td><td>fastest in practice (cache-friendly, in place)</td></tr>
+<tr><td>Heap</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td><td>O(1)</td><td>No</td><td>guaranteed n log n in place; slower constant</td></tr>
+<tr><td>Counting</td><td>O(n + k)</td><td>O(n + k)</td><td>O(n + k)</td><td>O(n + k)</td><td>Yes†</td><td>small integer keys in [0, k]; not comparison-based</td></tr>
+<tr><td>Radix</td><td>O(d(n + b))</td><td colspan="2">O(d(n + b))</td><td>O(n + b)</td><td>Yes</td><td>d digits in base b; uses a stable counting sort per digit</td></tr>
+</tbody>
+</table>
+<p class="small">† the simple version below rebuilds values, so stability doesn't matter; the version that moves records uses prefix counts and is stable.</p>
+<dl class="terms">
+<dt>Stable</dt><dd>Equal keys keep their original order. Matters when you sort by a second key after a first (sort by name, then stably by department → names stay sorted inside each department).</dd>
+<dt>In place</dt><dd>O(1) (or O(log n)) extra memory.</dd>
+<dt>Lower bound</dt><dd>Any comparison sort needs Ω(n log n) comparisons in the worst case: there are n! possible orders and each comparison has 2 outcomes, so the decision tree has depth ≥ log₂(n!) ≈ n log n. Counting and radix sort beat it by not comparing.</dd>
+<dt>What Java uses</dt><dd><code>Arrays.sort(int[])</code> and other primitives: dual-pivot quick sort (stability doesn't matter for primitives). <code>Arrays.sort(Object[])</code>, <code>Collections.sort</code>, <code>List.sort</code>: TimSort, a stable merge sort that finds existing sorted runs and uses insertion sort for short runs: O(n) on sorted input, O(n log n) worst.</dd>
+</dl>
+
+<h2>The simple O(n²) sorts</h2>
+<pre class="diagram">Bubble    [5 1 4 2]  pass 1: 1 5 4 2 → 1 4 5 2 → 1 4 2 5   (largest bubbles to the end)
+Selection [5 1 4 2]  find min 1, swap with 5 → 1 5 4 2; min of rest 2 → 1 2 4 5
+Insertion [5 1 4 2]  take 1, shift 5 → 1 5 4 2; take 4 → 1 4 5 2; take 2 → 1 2 4 5</pre>
+{{code:T09}}
+
+<h2>Merge sort <span class="tag must">Must</span></h2>
+<p><strong>Divide</strong> the array in half, <strong>sort</strong> each half recursively, <strong>merge</strong> the two sorted halves by repeatedly taking the smaller front element. There are log₂ n levels of halving and each level does O(n) merge work, so O(n log n) in every case. It needs an O(n) buffer. Taking the left element on ties (<code>&lt;=</code>) makes it stable.</p>
+<pre class="diagram">          [38 27 43 3 9 82 10]
+        [38 27 43 3]      [9 82 10]          split until size 1
+      [38 27] [43 3]     [9 82] [10]
+      [27 38] [3 43]     [9 82] [10]          merge pairs
+        [3 27 38 43]      [9 10 82]
+          [3 9 10 27 38 43 82]                merge: compare fronts, take the smaller</pre>
+
+<h2>Quick sort <span class="tag must">Must</span></h2>
+<p>Pick a <strong>pivot</strong>; <strong>partition</strong> so everything smaller goes left and everything larger goes right (the pivot lands in its final place); recurse on both sides. No merge step. Average O(n log n) because a random pivot splits roughly in the middle; worst O(n²) when the pivot is always the smallest or largest (already sorted input with a first/last-element pivot). Fixes: random pivot, median-of-three, or switch to heap sort after too many bad splits (introsort, used by C++). Lomuto partition (pivot = last) is easy to write; Hoare partition does fewer swaps.</p>
+<pre class="diagram">pivot = 4:   [7 2 1 6 8 5 3 4]
+Lomuto: i marks the end of the "smaller than pivot" zone
+  j=7 no · j=2 swap → [2 7 1 …] · j=1 → [2 1 7 …] · j=6,8,5 no · j=3 → [2 1 3 6 8 5 7 4]
+  put pivot after the zone → [2 1 3 | 4 | 8 5 7 6]  → recurse left and right</pre>
+<p>The tested quick sort and merge sort code is card D11 in the prep dossier; it is reprinted here.</p>
+{{code:D11}}
+<div class="say"><p>"Merge sort always costs n log n and is stable but needs O(n) memory. Quick sort is usually faster because it works in place and is cache-friendly, but it can degrade to n² with bad pivots, so I'd randomise the pivot. Java uses dual-pivot quick sort for primitives and TimSort, which is stable, for objects."</p></div>
+
+<h2>Heap sort and counting sort</h2>
+<p><strong>Heap sort:</strong> turn the array into a max-heap in O(n) (sift down from the last parent to the root), then n times swap the root (the max) with the last element of the heap, shrink the heap and sift down: O(n log n), in place, not stable. Building a heap is O(n), not O(n log n), because most nodes are near the bottom and sift only a little.</p>
+{{code:T10}}
+
+<h2>Searching</h2>
+<table class="compact keep">
+<thead><tr><th>Search</th><th>Needs</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>Linear</td><td>nothing</td><td>O(n)</td></tr>
+<tr><td>Binary</td><td>sorted, random access</td><td>O(log n); 1 billion items take about 30 steps</td></tr>
+<tr><td>Hash lookup</td><td>a hash table built in O(n)</td><td>O(1) average</td></tr>
+<tr><td>BST / TreeMap</td><td>balanced search tree</td><td>O(log n), plus ordered queries (floor, ceiling, range)</td></tr>
+<tr><td>Ternary search</td><td>a unimodal function</td><td>O(log n) to find its peak</td></tr>
+</tbody>
+</table>
+<p>Java: <code>Arrays.binarySearch(a, key)</code> returns the index, or <code>−(insertion point) − 1</code> if absent; with duplicates it returns <em>any</em> matching index, so write your own lower bound (chapter 1) when you need the first one. <code>Collections.binarySearch</code> does the same on a sorted List.</p>
+
+<h3>Which sort when</h3>
+<ul>
+<li>General purpose: the library sort (quick sort for primitives, TimSort for objects).</li>
+<li>Need stability, or a linked list, or data larger than memory: merge sort.</li>
+<li>Memory is tight and you need a guaranteed n log n: heap sort.</li>
+<li>Almost sorted or very small (n &lt; ~20): insertion sort.</li>
+<li>Integers in a small range (ages, marks 0–100): counting sort, O(n + k).</li>
+<li>Only the top k: a heap of size k, O(n log k), or quickselect, O(n) average.</li>
+</ul>
+</section>

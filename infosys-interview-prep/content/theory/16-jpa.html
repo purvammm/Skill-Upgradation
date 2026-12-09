@@ -1,0 +1,133 @@
+<section class="chapter" id="jpa">
+<h1><span class="num">16</span>JPA, Hibernate and transactions</h1>
+<p class="lede"><code>@Transactional</code> and Spring Data JPA came up in the Pune L2 round, and JPA is the data layer of your capstone. This chapter explains what an ORM does, how entities and relationships are mapped, the persistence context, transactions and locking.</p>
+
+<h2>ORM, JPA, Hibernate, Spring Data <span class="tag must">Must</span></h2>
+<p>An <strong>ORM</strong> (object-relational mapper) maps classes to tables and objects to rows, generates SQL, and tracks changes, so you work with objects instead of writing JDBC by hand. It solves the "impedance mismatch": objects have references, inheritance and collections; tables have foreign keys and joins.</p>
+<table class="compact keep">
+<thead><tr><th>Layer</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td><strong>JPA</strong> (Jakarta Persistence)</td><td>the <em>specification</em>: annotations (<code>@Entity</code>), <code>EntityManager</code>, JPQL. Interfaces only.</td></tr>
+<tr><td><strong>Hibernate</strong></td><td>the most used JPA <em>implementation</em> (EclipseLink is another), plus extras (caching, its own annotations).</td></tr>
+<tr><td><strong>Spring Data JPA</strong></td><td>writes repository implementations for you from interfaces: <code>interface StudentRepository extends JpaRepository&lt;Student, Long&gt;</code> gives save, findById, findAll, paging, sorting and derived queries.</td></tr>
+</tbody>
+</table>
+
+<h2>Mapping an entity</h2>
+<pre class="plain">@Entity
+@Table(name = "students", uniqueConstraints = @UniqueConstraint(columnNames = "email"))
+public class Student {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)     // auto-increment column
+    private Long id;
+
+    @Column(nullable = false, length = 100)
+    private String name;
+
+    @Column(nullable = false)
+    private String email;
+
+    @Enumerated(EnumType.STRING)                            // store "ACTIVE", not 0: safe if the enum is reordered
+    private Status status;
+
+    @ManyToOne(fetch = FetchType.LAZY)                       // many students → one department
+    @JoinColumn(name = "dept_id")                            // the foreign key column lives here: owning side
+    private Department department;
+
+    @Version                                                 // optimistic locking
+    private Integer version;
+
+    protected Student() {}                                   // JPA needs a no-arg constructor
+    // constructor, getters, equals/hashCode on the id or a business key …
+}</pre>
+<table class="compact keep">
+<thead><tr><th>ID strategy</th><th>How</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td>IDENTITY</td><td>database auto-increment (MySQL, SQL Server)</td><td>the row must be inserted to know the id, so no JDBC insert batching</td></tr>
+<tr><td>SEQUENCE</td><td>a database sequence (Oracle, PostgreSQL)</td><td>ids fetched in blocks (allocationSize): batching works; best for performance</td></tr>
+<tr><td>TABLE</td><td>a table that simulates a sequence</td><td>portable but slow</td></tr>
+<tr><td>AUTO</td><td>the provider picks</td><td>Hibernate picks SEQUENCE where available</td></tr>
+<tr><td>UUID</td><td><code>@GeneratedValue(strategy = GenerationType.UUID)</code></td><td>no central counter; good for distributed systems</td></tr>
+</tbody>
+</table>
+
+<h2>Relationships <span class="tag must">Must</span></h2>
+<table class="compact keep">
+<thead><tr><th>Mapping</th><th>Example</th><th>Default fetch</th><th>Foreign key</th></tr></thead>
+<tbody>
+<tr><td><code>@OneToOne</code></td><td>User – Profile</td><td>EAGER</td><td>in one of the tables</td></tr>
+<tr><td><code>@ManyToOne</code></td><td>Book → Author</td><td><strong>EAGER</strong> (set LAZY)</td><td>in the "many" table (books.author_id)</td></tr>
+<tr><td><code>@OneToMany(mappedBy = "author")</code></td><td>Author → Books</td><td>LAZY</td><td>none in this table</td></tr>
+<tr><td><code>@ManyToMany</code></td><td>Student – Course</td><td>LAZY</td><td>a join table (student_course) with two foreign keys</td></tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Owning side</strong> = the side that has the foreign key (<code>@ManyToOne</code>, or the side with <code>@JoinTable</code>); JPA writes the relationship from it. The other side uses <code>mappedBy</code> and is ignored when saving, so set both sides in your code (helper methods like <code>author.addBook(b)</code>).</li>
+<li><strong>Cascade</strong> (<code>PERSIST, MERGE, REMOVE, REFRESH, DETACH, ALL</code>): operations on the parent also apply to children. Use it for composition (Order → OrderLines), not for shared entities (never cascade REMOVE from Book to Author).</li>
+<li><strong>orphanRemoval = true</strong>: a child removed from the parent's collection is deleted.</li>
+<li>For a many-to-many with extra columns (enrolment date, grade), map the join table as its own entity with two <code>@ManyToOne</code>s.</li>
+</ul>
+
+<h2>The persistence context</h2>
+<p>An <code>EntityManager</code> (Hibernate <code>Session</code>) keeps a <strong>persistence context</strong>: a first-level cache of the entities loaded in the current transaction, one Java object per row. Loading the same id twice returns the same object without a second query.</p>
+<pre class="diagram">new Student()  ──persist()──▶  MANAGED  ──commit / flush──▶ INSERT/UPDATE sent to the DB
+  TRANSIENT                      │   ▲          dirty checking: changed fields are detected automatically
+                     detach()/clear()/   merge()
+                     end of transaction  │
+                                 ▼   │
+                              DETACHED       remove() → REMOVED → DELETE at flush</pre>
+<ul>
+<li><strong>Dirty checking:</strong> change a managed entity's field inside a transaction and Hibernate issues the UPDATE at flush time; no <code>save()</code> call is needed.</li>
+<li><strong>Flush</strong> sends pending SQL to the database (before commit, before a query that might be affected, or on <code>flush()</code>); <strong>commit</strong> makes it permanent.</li>
+<li><code>LazyInitializationException</code>: touching a lazy relationship after the transaction (and persistence context) closed, for example while Jackson serialises an entity in the controller. Fix by fetching what you need inside the service (JOIN FETCH, entity graph) and returning DTOs. Spring Boot's open-session-in-view hides this by keeping the session open during the web request, at the cost of surprise queries; many teams turn it off.</li>
+<li><strong>Second-level cache</strong>: optional, shared across transactions (Ehcache, Caffeine via JCache). Useful for read-mostly reference data.</li>
+</ul>
+
+<h2>Queries</h2>
+<table class="compact keep">
+<thead><tr><th>Way</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>Derived from the method name</td><td><code>List&lt;Student&gt; findByDepartmentNameAndStatusOrderByNameAsc(String dept, Status s);</code> <code>boolean existsByEmail(String e);</code> <code>long countByStatus(Status s);</code></td></tr>
+<tr><td>JPQL (entities and fields, not tables)</td><td><code>@Query("select s from Student s join fetch s.department where s.status = :st")</code></td></tr>
+<tr><td>Native SQL</td><td><code>@Query(value = "SELECT * FROM students WHERE email LIKE %:d", nativeQuery = true)</code></td></tr>
+<tr><td>Modifying</td><td><code>@Modifying @Query("update Student s set s.status = :st where s.id in :ids")</code> (inside a transaction)</td></tr>
+<tr><td>Paging and sorting</td><td><code>Page&lt;Student&gt; findByStatus(Status s, Pageable p)</code>, call with <code>PageRequest.of(0, 20, Sort.by("name"))</code>. <code>Page</code> runs an extra count query; <code>Slice</code> doesn't</td></tr>
+<tr><td>Projections</td><td>an interface or record with only the needed fields, so fewer columns are loaded</td></tr>
+<tr><td>Criteria API / Specifications</td><td>type-safe dynamic queries built in code (search screens with optional filters)</td></tr>
+</tbody>
+</table>
+<p><code>CrudRepository</code> (basic CRUD) ← <code>PagingAndSortingRepository</code> ← <code>JpaRepository</code> (adds <code>flush</code>, <code>saveAllAndFlush</code>, batch deletes, returns Lists). <code>save()</code> calls <code>persist</code> for a new entity and <code>merge</code> for an existing one.</p>
+
+<h3>The N+1 problem <span class="tag must">Must</span></h3>
+<p>Loading 50 authors with one query and then touching each author's lazy <code>books</code> runs 50 more queries: 1 + N. Find it by turning on SQL logging (<code>spring.jpa.show-sql=true</code> or Hibernate statistics). Fix it with <code>join fetch</code> in JPQL, <code>@EntityGraph(attributePaths = "books")</code> on the repository method, Hibernate batch fetching (<code>@BatchSize</code> or <code>hibernate.default_batch_fetch_size</code>, which loads the collections in groups with <code>IN (…)</code>), or a DTO projection query. Making the relationship EAGER doesn't fix it; it just runs the extra queries every time.</p>
+
+<h2>Transactions <span class="tag must">Must</span></h2>
+<p><code>@Transactional</code> on a service method: Spring's proxy begins a transaction before the method, commits after it returns, and rolls back if it throws a <strong>RuntimeException or Error</strong>. Checked exceptions commit by default unless you add <code>rollbackFor = Exception.class</code>. Put transactions on the service layer, where a business operation starts and ends. <code>readOnly = true</code> lets Hibernate skip dirty checking and lets some drivers route to a replica.</p>
+<table class="compact keep">
+<thead><tr><th>Propagation</th><th>If a transaction exists</th><th>If none exists</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td><strong>REQUIRED</strong> (default)</td><td>join it</td><td>start one</td><td>almost always</td></tr>
+<tr><td>REQUIRES_NEW</td><td>suspend it, start a new one</td><td>start one</td><td>an audit log that must be saved even if the outer transaction rolls back</td></tr>
+<tr><td>NESTED</td><td>a savepoint inside it (partial rollback)</td><td>start one</td><td>JDBC savepoints; not supported with JPA by every setup</td></tr>
+<tr><td>SUPPORTS</td><td>join it</td><td>run without one</td><td>reads that don't care</td></tr>
+<tr><td>MANDATORY</td><td>join it</td><td>throw</td><td>must be called within a transaction</td></tr>
+<tr><td>NOT_SUPPORTED</td><td>suspend it, run without</td><td>run without</td><td>slow non-transactional work</td></tr>
+<tr><td>NEVER</td><td>throw</td><td>run without</td><td>rare</td></tr>
+</tbody>
+</table>
+<p><strong>When <code>@Transactional</code> silently does nothing:</strong> the method is called from another method of the same class (self-invocation skips the proxy); the method is private, or final with a CGLIB proxy; the class isn't a Spring bean (created with <code>new</code>); the exception is checked or is caught and swallowed inside; the work runs in another thread (<code>@Async</code>, a new Thread); the database engine doesn't support transactions (old MySQL MyISAM). Isolation (<code>isolation = Isolation.REPEATABLE_READ</code>) and timeouts can also be set; isolation levels are explained in chapter 19.</p>
+
+<h2>Locking</h2>
+<table class="compact keep">
+<thead><tr><th></th><th>Optimistic</th><th>Pessimistic</th></tr></thead>
+<tbody>
+<tr><td>Idea</td><td>assume conflicts are rare; detect them at write time</td><td>lock the row while you work on it</td></tr>
+<tr><td>How</td><td>a <code>@Version</code> column; UPDATE … WHERE id = ? AND version = ?; 0 rows updated → <code>OptimisticLockException</code> → retry or tell the user</td><td><code>@Lock(LockModeType.PESSIMISTIC_WRITE)</code> → <code>SELECT … FOR UPDATE</code></td></tr>
+<tr><td>Good for</td><td>web apps, low contention, long user think time</td><td>hot rows with frequent conflicts (seat booking, stock counts)</td></tr>
+<tr><td>Cost</td><td>retries</td><td>waiting, possible deadlocks</td></tr>
+</tbody>
+</table>
+<h3>Schema migrations</h3>
+<p>Don't use <code>spring.jpa.hibernate.ddl-auto=update</code> in production; it can't rename or migrate data safely. Use Flyway (versioned SQL files <code>V1__init.sql</code>, <code>V2__add_status.sql</code>, applied in order and recorded in a history table) or Liquibase. Your capstone uses Flyway on Day 7. <code>ddl-auto</code> values: <code>none</code>, <code>validate</code>, <code>update</code>, <code>create</code>, <code>create-drop</code> (the default for embedded databases like H2).</p>
+<div class="say"><p>"JPA is the specification, Hibernate implements it, and Spring Data generates repositories. Entities loaded in a transaction are managed: Hibernate tracks changes and writes them at flush. I keep ManyToOne relationships lazy, fetch what a use case needs with join fetch or an entity graph to avoid N+1, and return DTOs. @Transactional on the service starts and commits through a proxy and rolls back on runtime exceptions, which is why it doesn't work on self-calls."</p></div>
+</section>

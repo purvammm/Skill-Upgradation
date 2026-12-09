@@ -1,0 +1,134 @@
+<section class="chapter" id="sql">
+<h1><span class="num">20</span>SQL from the ground up</h1>
+<p class="lede">SQL appeared in about 21 of 30 detailed interview reports. This chapter teaches the whole language on one set of tables, and every query's result table is the real output from running it. The 17 interview-style queries in the prep dossier (S01–S17: N-th highest, top-N per department, anti-joins, running totals) build on this chapter.</p>
+
+<div class="card soft keep">
+<h3>The sample tables (the same as in the dossier)</h3>
+<div class="grid2 small">
+<div>
+<p><strong>employee</strong> (id, name, gender, salary, dept_id, manager_id)<br>
+1 Asha F 90000 1 – · 2 Ravi M 75000 1 1 · 3 Neha F 75000 1 1 · 4 Karan M 60000 1 2 · 5 Meera F 82000 2 1 · 6 Vikram M 50000 2 5 · 7 Pooja F 50000 2 5 · 8 Arjun M 45000 3 1 · 9 Sara F 95000 2 5 · 10 Dev M 40000 – 8</p>
+<p><strong>department</strong> (id, name): 1 Engineering · 2 Sales · 3 HR · 4 Legal (no staff)</p>
+<p><strong>project</strong>: 1 Payments · 2 Search · 3 Mobile; <strong>emp_project</strong> (emp_id, project_id): (1,1) (2,1) (2,2) (3,2) (5,1) (9,3)</p>
+</div>
+<div>
+<p><strong>orders</strong> (id, customer_id, emp_id, amount, order_date)<br>
+1 1 5 1200 11-01 · 2 2 6 800 11-02 · 3 1 5 1500 11-03 · 4 3 9 1500 11-03 · 5 2 7 300 11-05 · 6 4 9 2200 11-06</p>
+<p><strong>customer</strong>: 1 Rahul Shah · 2 Anita Desai · 3 Imran Khan · 4 Divya Patel · 5 Kiran Rao</p>
+<p><strong>wallet</strong> (id, owner, balance ≥ 0): 1 Asha 1000 · 2 Ravi 500</p>
+</div>
+</div>
+<p class="small muted">Queries run on SQLite 3.40, a fresh copy of the tables for each. They are standard SQL; differences for Oracle and MySQL are noted.</p>
+</div>
+
+<h2>Statement order vs execution order <span class="tag must">Must</span></h2>
+<pre class="diagram">Written:   SELECT … FROM … JOIN … WHERE … GROUP BY … HAVING … ORDER BY … LIMIT
+Executed:  FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT (window functions here) → DISTINCT → ORDER BY → LIMIT/OFFSET</pre>
+<p>Consequences: a SELECT alias can't be used in WHERE (it doesn't exist yet) but can in ORDER BY; aggregates can't go in WHERE (use HAVING); window functions can't be filtered in WHERE (wrap them in a subquery or CTE).</p>
+
+<h2>Data types and DDL</h2>
+<table class="compact keep">
+<thead><tr><th>Kind</th><th>Standard / MySQL</th><th>Oracle</th></tr></thead>
+<tbody>
+<tr><td>Integer</td><td>INT, BIGINT, SMALLINT</td><td>NUMBER(10)</td></tr>
+<tr><td>Exact decimal (money)</td><td>DECIMAL(12,2)</td><td>NUMBER(12,2)</td></tr>
+<tr><td>Text</td><td>VARCHAR(n) (variable), CHAR(n) (fixed, padded), TEXT</td><td>VARCHAR2(n), CHAR(n), CLOB</td></tr>
+<tr><td>Date and time</td><td>DATE, TIME, DATETIME/TIMESTAMP</td><td>DATE (includes time), TIMESTAMP</td></tr>
+<tr><td>Boolean</td><td>BOOLEAN (MySQL: TINYINT(1))</td><td>NUMBER(1) or CHAR(1) (BOOLEAN in 23ai)</td></tr>
+</tbody>
+</table>
+<p><code>CREATE TABLE</code>, <code>ALTER TABLE t ADD col …</code> / <code>MODIFY</code> / <code>DROP COLUMN</code> / <code>ADD CONSTRAINT</code>, <code>DROP TABLE</code> (structure and data), <code>TRUNCATE TABLE</code> (all rows, fast, DDL), <code>RENAME</code>. Constraints: PRIMARY KEY, FOREIGN KEY … REFERENCES, UNIQUE, NOT NULL, CHECK, DEFAULT.</p>
+{{sql:TQ01}}
+
+<h2>Filtering</h2>
+<p>Operators: <code>= &lt;&gt; != &lt; &gt; &lt;= &gt;=</code>, <code>AND OR NOT</code>, <code>BETWEEN a AND b</code> (inclusive), <code>IN (…)</code>, <code>LIKE</code> with <code>%</code> (any run of characters) and <code>_</code> (one character), <code>IS NULL</code> / <code>IS NOT NULL</code> (never <code>= NULL</code>). <strong>NULL means unknown:</strong> any comparison with NULL is unknown, not true, so the row is filtered out; aggregates ignore NULLs except <code>COUNT(*)</code>.</p>
+{{sql:TQ16}}
+{{sql:TQ10}}
+
+<h2>Aggregates and grouping <span class="tag must">Must</span></h2>
+<p><code>COUNT(*)</code> (rows), <code>COUNT(col)</code> (non-null values), <code>COUNT(DISTINCT col)</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>. <code>GROUP BY</code> makes one output row per group; every selected column must be grouped or aggregated. <code>HAVING</code> filters groups using aggregates; <code>WHERE</code> filters rows before grouping.</p>
+{{sql:TQ17}}
+
+<h2>Joins <span class="tag must">Must</span></h2>
+<pre class="diagram">INNER JOIN   only matching pairs                    A ∩ B
+LEFT JOIN    every row of A, NULLs where B has none  A
+RIGHT JOIN   every row of B                          B           (SQLite 3.39+, MySQL, Oracle, PostgreSQL)
+FULL JOIN    every row of both                       A ∪ B       (MySQL: LEFT … UNION … RIGHT)
+CROSS JOIN   every combination                       |A| × |B|
+SELF JOIN    a table joined to itself with two aliases (employee ↔ manager)</pre>
+{{sql:TQ02}}
+{{sql:TQ03}}
+<p><strong>The ON-vs-WHERE trap</strong>, which confused a candidate in a December interview: a condition on the right-hand table in <code>WHERE</code> removes the NULL rows a LEFT JOIN kept.</p>
+{{sql:TQ04}}
+{{sql:TQ05}}
+{{sql:TQ19}}
+{{sql:TQ20}}
+
+<h2>Subqueries</h2>
+<p>A <strong>scalar</strong> subquery returns one value; a <strong>multi-row</strong> subquery is used with <code>IN</code>, <code>ANY</code>, <code>ALL</code>, <code>EXISTS</code>; a <strong>derived table</strong> is a subquery in FROM (needs an alias); a <strong>correlated</strong> subquery refers to the outer query's row and runs once per outer row.</p>
+{{sql:TQ06}}
+{{sql:TQ07}}
+{{sql:TQ08}}
+
+<h2>Set operations</h2>
+{{sql:TQ09}}
+
+<h2>Window functions <span class="tag must">Must</span></h2>
+<p><code>function() OVER (PARTITION BY … ORDER BY … [frame])</code> computes a value for each row from a "window" of related rows <em>without collapsing them</em>, unlike GROUP BY. <code>PARTITION BY</code> restarts the calculation per group; <code>ORDER BY</code> inside OVER orders the window and, for aggregates, makes them running totals.{{w:pg-window}}</p>
+<table class="compact keep">
+<thead><tr><th>Function</th><th>Gives</th><th>Ties (75k, 75k)</th></tr></thead>
+<tbody>
+<tr><td><code>ROW_NUMBER()</code></td><td>1, 2, 3, … always unique</td><td>4, 5 (order among ties is arbitrary unless you add a tie-breaker)</td></tr>
+<tr><td><code>RANK()</code></td><td>rank with gaps after ties</td><td>4, 4, then 6</td></tr>
+<tr><td><code>DENSE_RANK()</code></td><td>rank without gaps</td><td>4, 4, then 5</td></tr>
+<tr><td><code>NTILE(n)</code></td><td>bucket number 1..n</td><td></td></tr>
+<tr><td><code>LAG(col, k)</code>, <code>LEAD(col, k)</code></td><td>the value k rows before / after</td><td></td></tr>
+<tr><td><code>FIRST_VALUE</code>, <code>LAST_VALUE</code></td><td>first / last value in the frame</td><td></td></tr>
+<tr><td><code>SUM/AVG/COUNT … OVER</code></td><td>group totals next to each row; running totals with ORDER BY</td><td></td></tr>
+</tbody>
+</table>
+<p>The ranking comparison on real data is S04 in the dossier, reprinted here, followed by the other window functions.</p>
+{{sql:S04}}
+{{sql:TQ11}}
+{{sql:TQ12}}
+{{sql:TQ13}}
+{{sql:TQ26}}
+
+<h2>N-th highest, every way</h2>
+<p>The dossier has the subquery (S01), LIMIT/OFFSET (S02), DENSE_RANK (S03) and per-department (S05) versions. This one needs no LIMIT and no window function, so it works on any database:</p>
+{{sql:TQ18}}
+
+<h2>CTEs and recursion</h2>
+<p>A <strong>common table expression</strong> (<code>WITH name AS (…)</code>) names a subquery for one statement: easier to read, can be referenced more than once. A <strong>recursive CTE</strong> has an anchor query and a recursive step joined with <code>UNION ALL</code>, and walks hierarchies.{{w:sqlite-cte}}</p>
+{{sql:TQ14}}
+{{sql:TQ15}}
+
+<h2>Changing data, transactions, views, indexes</h2>
+<p><code>INSERT INTO t (cols) VALUES (…)</code>, <code>INSERT … SELECT</code>, <code>UPDATE t SET … WHERE …</code>, <code>DELETE FROM t WHERE …</code>, and <code>MERGE</code> (Oracle, SQL Server) or <code>INSERT … ON DUPLICATE KEY UPDATE</code> (MySQL) / <code>ON CONFLICT DO UPDATE</code> (PostgreSQL, SQLite) for upserts. Run the WHERE as a SELECT first.</p>
+{{sql:TQ21}}
+{{sql:TQ22}}
+{{sql:TQ23}}
+{{sql:TQ24}}
+{{sql:TQ25}}
+
+<h2>Joins and anti-joins from the dossier</h2>
+<p>Two patterns that interviewers ask often, reprinted from the dossier: rows with no match (anti-join) and comparing a row with another row of the same table.</p>
+{{sql:S09}}
+{{sql:S10}}
+
+<h2>SQL interview checklist</h2>
+<table class="compact keep">
+<tbody>
+<tr><td>2nd / N-th highest</td><td>MAX with a subquery; DISTINCT + LIMIT/OFFSET; DENSE_RANK; COUNT(DISTINCT) correlated</td></tr>
+<tr><td>Top N per group</td><td>DENSE_RANK or ROW_NUMBER OVER (PARTITION BY group ORDER BY value DESC), filter in an outer query</td></tr>
+<tr><td>Duplicates</td><td>GROUP BY col HAVING COUNT(*) &gt; 1; delete all but MIN(id)</td></tr>
+<tr><td>Rows without a match</td><td>LEFT JOIN … WHERE right.id IS NULL, or NOT EXISTS (not NOT IN with NULLs)</td></tr>
+<tr><td>Compare with own group</td><td>correlated subquery, or AVG() OVER (PARTITION BY …)</td></tr>
+<tr><td>Running total / previous row</td><td>SUM() OVER (ORDER BY …), LAG()</td></tr>
+<tr><td>Hierarchy</td><td>self join for one level, recursive CTE for all levels</td></tr>
+<tr><td>Pivot counts</td><td>SUM(CASE WHEN … THEN 1 ELSE 0 END)</td></tr>
+<tr><td>Replace NULL</td><td>COALESCE (Oracle NVL, MySQL IFNULL)</td></tr>
+<tr><td>Speed</td><td>an index on filtered and joined columns; EXPLAIN</td></tr>
+</tbody>
+</table>
+</section>

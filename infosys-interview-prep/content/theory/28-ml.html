@@ -1,0 +1,95 @@
+<section class="chapter" id="ml">
+<h1><span class="num">28</span>AI and ML for your research projects</h1>
+<p class="lede">When AI work was on a resume, interviewers went deep: RAG internals (8 reports), embeddings, semantic search, model versions, "how did you integrate the API". Your resume lists a ResNet50 sign-language classifier, a fake-news ensemble and a RoBERTa question-answering system, so you need the concepts behind each, and an honest account of how you measured 99.96%.</p>
+
+<h2>Foundations</h2>
+<dl class="terms wide">
+<dt>AI, ML, DL</dt><dd>AI: machines doing tasks that need intelligence. ML: a subset where models learn patterns from data instead of hand-written rules. Deep learning: ML with many-layered neural networks, which learn their own features from raw data (pixels, text).</dd>
+<dt>Supervised</dt><dd>Learn from labelled examples. <strong>Classification</strong> (a category: sign letter, fake/real) or <strong>regression</strong> (a number: price).</dd>
+<dt>Unsupervised</dt><dd>No labels: <strong>clustering</strong> (k-means: customer segments), dimensionality reduction (PCA), anomaly detection.</dd>
+<dt>Reinforcement learning</dt><dd>An agent learns actions from rewards (games, robotics; also used to fine-tune LLMs).</dd>
+<dt>Features and labels</dt><dd>Inputs the model uses; the answer it should predict.</dd>
+<dt>Training, validation, test</dt><dd>Fit on training data; tune hyperparameters and choose models on validation data; report the final number once on test data the model has never seen. <strong>k-fold cross-validation</strong>: rotate the validation fold for a more reliable estimate on small datasets.</dd>
+</dl>
+
+<h3>Overfitting, bias and variance <span class="tag must">Must</span></h3>
+<p><strong>Underfitting</strong> (high bias): too simple, bad on training and test data. <strong>Overfitting</strong> (high variance): memorises the training data, including its noise, so it's great on training data and worse on new data. Signs: training accuracy far above validation accuracy. Remedies: more data, <strong>data augmentation</strong> (rotations, flips, brightness changes for images), regularisation (L1/L2 weight penalties, dropout), early stopping (stop when validation loss starts rising), simpler models, cross-validation.</p>
+<div class="callout warn keep">
+<p><strong>Data leakage, and your 99.96%.</strong> Leakage is when information from the test set gets into training, making the score look better than real performance. For sign-language images, the classic leak is the same people (and near-identical frames from the same video) appearing in both training and test sets: the model can recognise the person or background instead of the sign. A fair test uses <strong>signers the model never saw</strong> (a signer-independent split). Know which split your 99.96% came from and say it plainly: "on a random split of the dataset; on unseen signers I'd expect it to be lower". Interviewers trust a candidate who knows the weakness of their own number.</p>
+</div>
+
+<h3>Metrics <span class="tag must">Must</span></h3>
+<pre class="diagram">                     predicted positive   predicted negative
+actual positive            TP                   FN
+actual negative            FP                   TN
+
+accuracy  = (TP + TN) / all            misleading when classes are imbalanced
+precision = TP / (TP + FP)             of what I flagged, how much was right?   (fake-news flags: avoid false alarms)
+recall    = TP / (TP + FN)             of the real positives, how many did I find?   (disease screening: don't miss)
+F1        = 2 · P · R / (P + R)        harmonic mean: one number balancing both
+
+Example: 100 articles, 10 fake. Model flags 8, of which 6 are fake.
+TP = 6, FP = 2, FN = 4, TN = 88 → accuracy 94%, precision 75%, recall 60%, F1 ≈ 66.7%.
+A model that says "real" for everything gets 90% accuracy and 0% recall.</pre>
+<p><strong>ROC-AUC:</strong> how well the model ranks positives above negatives across all thresholds (1.0 perfect, 0.5 random). For multi-class problems report macro-averaged precision/recall/F1 and look at the confusion matrix to see which classes get confused (similar hand shapes). Regression metrics: MAE, RMSE, R².</p>
+
+<h2>Classic algorithms</h2>
+<table class="compact keep">
+<thead><tr><th>Algorithm</th><th>Idea</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Linear regression</td><td>fit a weighted sum of features by minimising squared error</td><td>interpretable baseline</td></tr>
+<tr><td>Logistic regression</td><td>linear score → sigmoid → probability of the positive class</td><td>a strong baseline for text classification with TF-IDF</td></tr>
+<tr><td>Decision tree</td><td>split the data on the feature that best separates classes (Gini or entropy)</td><td>interpretable; overfits when deep</td></tr>
+<tr><td>Random forest</td><td><strong>bagging</strong>: many trees on random samples of rows and features; majority vote</td><td>robust, less overfitting; your Prodigy sentiment model used one</td></tr>
+<tr><td>Gradient boosting (XGBoost, LightGBM)</td><td><strong>boosting</strong>: trees added one by one, each correcting the previous ones' errors</td><td>often the best on tabular data</td></tr>
+<tr><td>SVM</td><td>the separating boundary with the widest margin; kernels for non-linear boundaries</td><td>good on smaller, high-dimensional data</td></tr>
+<tr><td>k-NN</td><td>predict from the k closest training examples</td><td>no training; slow predictions; needs feature scaling</td></tr>
+<tr><td>Naive Bayes</td><td>Bayes' rule assuming features are independent</td><td>fast baseline for spam and text</td></tr>
+<tr><td>k-means</td><td>assign points to the nearest of k centroids, move the centroids, repeat</td><td>unsupervised; choose k (elbow method)</td></tr>
+</tbody>
+</table>
+<p><strong>Ensembles</strong> combine models: bagging (reduces variance), boosting (reduces bias), <strong>voting</strong> (hard: majority label; soft: average probabilities), <strong>stacking</strong> (a meta-model learns how to combine base models' predictions). Your fake-news project combined Logistic Regression, Random Forest and XGBoost: know which of these it used. Text features: bag of words, <strong>TF-IDF</strong> (term frequency × inverse document frequency: words frequent in this article but rare overall score high), n-grams.</p>
+
+<h2>Neural networks and CNNs</h2>
+<ul>
+<li>A <strong>neuron</strong> computes a weighted sum of its inputs plus a bias, then an <strong>activation</strong> (ReLU = max(0, x) in hidden layers; softmax at the output for class probabilities; sigmoid for binary).</li>
+<li><strong>Training:</strong> a forward pass gives predictions, a <strong>loss</strong> measures the error (cross-entropy for classification), <strong>backpropagation</strong> computes the gradient of the loss for every weight with the chain rule, and <strong>gradient descent</strong> (SGD, Adam) moves weights against the gradient by the learning rate. An <strong>epoch</strong> is one pass over the training data, processed in <strong>batches</strong>.</li>
+<li><strong>Convolutional neural networks</strong> (images): small learned <strong>filters</strong> slide over the image to detect patterns (edges first, then shapes, then hand parts); <strong>pooling</strong> shrinks the feature maps; fully connected layers classify at the end. Weight sharing makes CNNs far more efficient than dense layers on pixels.</li>
+<li><strong>Vanishing gradients:</strong> in very deep networks, gradients shrink as they're multiplied back through many layers, so early layers stop learning.</li>
+<li><strong>ResNet:</strong> adds <strong>residual (skip) connections</strong> so each block learns F(x) and outputs F(x) + x. Gradients can flow straight back through the identity path, which made networks of 50, 101 and 152 layers trainable. ResNet50 has 50 layers built from bottleneck blocks (1×1, 3×3, 1×1 convolutions) and about 25 million parameters.{{w:resnet}}</li>
+<li><strong>Transfer learning:</strong> start from a model pre-trained on ImageNet (1.28 million images, 1,000 classes), which already detects general visual features. <strong>Feature extraction:</strong> freeze it and train only a new final layer for your classes. <strong>Fine-tuning:</strong> then unfreeze the top layers and train them with a small learning rate. It needs far less data and time than training from scratch, which is why it suits a student dataset of hand gestures.</li>
+<li><strong>Batch normalisation</strong> stabilises training; <strong>dropout</strong> randomly turns off neurons during training to reduce overfitting.</li>
+</ul>
+
+<h2>NLP, transformers and RoBERTa</h2>
+<ul>
+<li><strong>Tokenisation:</strong> text → tokens (words or sub-words, e.g. byte-pair encoding) → ids.</li>
+<li><strong>Embeddings:</strong> each token (or sentence, or document) is mapped to a dense vector, learned so that similar meanings end up close together (cosine similarity). "king" and "queen" are near; "bank" gets different vectors in different contexts in a transformer.</li>
+<li><strong>Transformer:</strong> replaces recurrence with <strong>self-attention</strong>: every token computes how much to attend to every other token (query × key scores → softmax weights → weighted sum of values), in parallel, with several attention heads and positional encodings. This captures long-range context and trains fast on GPUs.</li>
+<li><strong>BERT</strong> (encoder): pre-trained by masked-language modelling (predict hidden words using both left and right context) plus next-sentence prediction; then fine-tuned for classification, named entities or QA. <strong>RoBERTa</strong> is BERT pre-trained more robustly: more data and longer training, larger batches, <strong>dynamic masking</strong> (new masks every epoch), and no next-sentence objective.{{w:roberta}} <strong>GPT</strong> (decoder): predicts the next token; used for generation.</li>
+<li><strong>Extractive question answering</strong> (your RoBERTa project): the model reads a question and a passage together and predicts the <strong>start and end positions</strong> of the answer span inside the passage; trained on datasets like SQuAD; measured with exact match and F1 over tokens. It can only answer with text that's in the passage.</li>
+</ul>
+
+<h2>LLMs and RAG <span class="tag must">Must</span></h2>
+<dl class="terms wide">
+<dt>Large language model</dt><dd>A huge transformer trained to predict the next token on vast text, then instruction-tuned (and aligned with human feedback). Limits: a fixed knowledge cut-off, a finite <strong>context window</strong> (how many tokens it can read at once), and <strong>hallucination</strong>: fluent but false answers.</dd>
+<dt>Prompting</dt><dd>System prompt (role and rules) + user prompt; few-shot examples; asking for structured output (JSON); <strong>temperature</strong> controls randomness (low for factual answers).</dd>
+<dt>RAG</dt><dd>Retrieval-Augmented Generation: fetch relevant documents at question time and give them to the LLM as context, so answers are grounded in your data, current, and can cite sources, without retraining the model.{{w:rag}}</dd>
+</dl>
+<pre class="diagram">INDEXING (offline)    documents → clean → split into chunks (e.g. 500 tokens, with overlap)
+                      → embedding model → vectors → store in a vector database (pgvector, FAISS, Pinecone, Chroma)
+                        with the text and metadata (source, page)
+
+QUERY (online)        question → embed with the same model → similarity search (top-k nearest chunks;
+                      cosine similarity, approximate nearest-neighbour index such as HNSW)
+                      → optional re-ranking / hybrid with keyword search (BM25)
+                      → prompt = instructions + retrieved chunks + question → LLM → answer with citations</pre>
+<ul>
+<li><strong>Semantic vs lexical search:</strong> semantic search compares meaning through embeddings ("cheap flights" matches "low-cost airfare"); lexical search (BM25, SQL <code>LIKE</code>) matches words. Hybrid search combines both.</li>
+<li><strong>RAG vs fine-tuning:</strong> RAG adds knowledge that changes and keeps sources visible; fine-tuning changes the model's behaviour or style. Many systems use RAG first.</li>
+<li><strong>Quality levers:</strong> chunk size and overlap, the embedding model, top-k, re-ranking, prompt instructions ("answer only from the context; say you don't know otherwise"). Evaluate retrieval (did we fetch the right chunk?) and answers (faithfulness, relevance) separately.</li>
+<li><strong>Cutting tokens and cost</strong> (asked once): retrieve fewer, better chunks; summarise long context; cache answers for repeated questions; use a smaller model where it's good enough; provider prompt caching for repeated prefixes.</li>
+<li><strong>Agents and tools:</strong> an LLM that can call functions (search, a database, an API) in a loop to complete a task; LangChain and Spring AI provide the plumbing; the Model Context Protocol (MCP) is a standard way to expose tools and data to LLM applications.</li>
+</ul>
+<div class="say"><p>"For the sign-language model I used transfer learning: ResNet50 pre-trained on ImageNet, a new softmax layer for the gesture classes, then fine-tuning the top layers. Its residual connections are what let a 50-layer network train without vanishing gradients. The 99.96% was on [your split]; the honest next step is testing on signers the model never saw, because the same people in training and test can inflate accuracy. For text QA I used RoBERTa, which predicts the start and end of the answer span in a passage."</p></div>
+</section>

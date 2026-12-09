@@ -1,0 +1,94 @@
+<section class="chapter" id="exc">
+<h1><span class="num">9</span>Exceptions, generics, I/O and reflection</h1>
+<p class="lede">An interviewer's feedback was "learn fundamentals like exception handling". The exception rules below, including what happens when try and finally both return, were all asked. Generics, I/O and reflection follow; reflection and proxies are how Spring works underneath.</p>
+
+<h2>The exception hierarchy <span class="tag must">Must</span></h2>
+<pre class="diagram">Throwable
+├── Error                      serious JVM problems: don't catch
+│   ├── OutOfMemoryError, StackOverflowError, NoClassDefFoundError, ExceptionInInitializerError
+└── Exception
+    ├── checked (must be caught or declared with throws)
+    │   ├── IOException → FileNotFoundException      SQLException
+    │   ├── ClassNotFoundException, InterruptedException, CloneNotSupportedException
+    │   └── your own: class InsufficientFundsException extends Exception
+    └── RuntimeException       unchecked (programming errors, not forced)
+        ├── NullPointerException, ArithmeticException (/ by zero), ClassCastException
+        ├── IllegalArgumentException → NumberFormatException,  IllegalStateException
+        ├── IndexOutOfBoundsException → ArrayIndexOutOfBounds, StringIndexOutOfBounds
+        ├── ConcurrentModificationException, UnsupportedOperationException
+        └── your own: class OrderNotFoundException extends RuntimeException</pre>
+<table class="compact keep">
+<thead><tr><th></th><th>Checked</th><th>Unchecked</th></tr></thead>
+<tbody>
+<tr><td>Extends</td><td><code>Exception</code> (not RuntimeException)</td><td><code>RuntimeException</code> or <code>Error</code></td></tr>
+<tr><td>Compiler</td><td>forces <code>catch</code> or <code>throws</code></td><td>no check</td></tr>
+<tr><td>Meaning</td><td>recoverable conditions outside the program's control (a missing file, a lost connection)</td><td>bugs or bad input (null, bad index, bad argument)</td></tr>
+<tr><td>Spring style</td><td colspan="2">Spring wraps checked exceptions (<code>SQLException</code> → <code>DataAccessException</code>, unchecked) and REST services usually throw unchecked custom exceptions mapped to HTTP codes in a <code>@RestControllerAdvice</code>.</td></tr>
+</tbody>
+</table>
+<p><strong>Error vs Exception:</strong> an Error is a problem the application shouldn't try to handle (out of memory); an Exception is something the application may catch and recover from.</p>
+
+<h2>try, catch, finally <span class="tag must">Must</span></h2>
+<ul>
+<li>Catch blocks are checked top to bottom; put subclasses before superclasses, or the compiler reports unreachable code.</li>
+<li><strong>Multi-catch</strong> (<code>catch (A | B e)</code>, Java 7): the types can't be parent and child.</li>
+<li><code>finally</code> always runs, after a normal exit, a <code>return</code>, or an exception, except when the JVM stops (<code>System.exit</code>, a crash, a killed process) or the thread never finishes the try.</li>
+<li>If try returns a value and finally changes the variable, the <em>returned value</em> was already saved, so a primitive return doesn't change; a mutated object does.</li>
+<li>A <code>return</code> (or <code>throw</code>) inside finally overrides the try's return and swallows any exception from the try. Never do it.</li>
+<li><code>try</code> needs at least one <code>catch</code> or a <code>finally</code> (or resources).</li>
+</ul>
+{{run:R11}}
+
+<h3>try-with-resources</h3>
+<p>Any <code>AutoCloseable</code> declared in <code>try (...)</code> is closed automatically, in reverse order of opening, whether the block succeeds or throws. If both the body and <code>close()</code> throw, the body's exception is the one you catch and the close failure is attached to it as a <strong>suppressed</strong> exception (<code>getSuppressed()</code>), which the old try/finally pattern used to lose. Use it for JDBC connections, statements and result sets, streams, readers and locks.</p>
+{{run:R12}}
+
+<h3>throw, throws, custom exceptions, chaining</h3>
+<p><code>throw new X(...)</code> raises an exception; <code>throws X</code> in a signature declares that a method may let a checked exception out. A custom exception extends <code>Exception</code> (checked) or <code>RuntimeException</code> (unchecked) and usually passes a message and cause to <code>super</code>. <strong>Chaining</strong> (<code>new RuntimeException("context", cause)</code>) keeps the original stack trace while adding context.</p>
+{{run:R13}}
+<h3>Overriding and exceptions</h3>
+<p>An overriding method may throw fewer or narrower checked exceptions than the method it overrides, or none, but never new or broader checked ones (a caller of the parent type wouldn't be prepared). Unchecked exceptions are unrestricted.</p>
+<h3>Best practices</h3>
+<ul>
+<li>Catch the most specific type you can actually handle; let the rest propagate.</li>
+<li>Never swallow: an empty <code>catch</code> hides bugs. At least log with the exception object (<code>log.error("msg", e)</code>), not just <code>e.getMessage()</code>.</li>
+<li>Don't use exceptions for normal control flow; they're slow (stack trace capture) and unclear.</li>
+<li>Fail fast with <code>IllegalArgumentException</code> / <code>Objects.requireNonNull</code> for bad arguments.</li>
+<li>Translate low-level exceptions to your layer's language (<code>SQLException</code> → <code>RepositoryException</code>).</li>
+<li>Clean up in try-with-resources, not in finally.</li>
+</ul>
+<div class="say"><p>"Checked exceptions are for recoverable conditions the caller must deal with, like IOException; the compiler forces catch or throws. Unchecked ones extend RuntimeException and signal bugs or bad input. finally always runs unless the JVM stops, and I use try-with-resources so connections and streams close even on failure, with any close error kept as a suppressed exception."</p></div>
+
+<h2>Generics</h2>
+<p>Generics let a class or method work with any type while the compiler checks the types: <code>List&lt;String&gt;</code> rejects an Integer at compile time and needs no casts when reading. Before Java 5 collections held <code>Object</code>, and type mistakes surfaced as <code>ClassCastException</code> at runtime.</p>
+<dl class="terms">
+<dt>Type parameter</dt><dd><code>class Box&lt;T&gt;</code>, <code>&lt;K, V&gt;</code>; generic method <code>static &lt;T&gt; T first(List&lt;T&gt; l)</code>.</dd>
+<dt>Bounded</dt><dd><code>&lt;T extends Comparable&lt;T&gt;&gt;</code>: T must implement Comparable, so you can call <code>compareTo</code>.</dd>
+<dt>Wildcards</dt><dd><code>List&lt;?&gt;</code> any type (read as Object). <code>? extends Number</code>: a producer you read Numbers from but can't add to. <code>? super Integer</code>: a consumer you can add Integers to. Mnemonic <strong>PECS</strong>: Producer Extends, Consumer Super (<code>Collections.copy(List&lt;? super T&gt; dest, List&lt;? extends T&gt; src)</code>).</dd>
+<dt>Invariance</dt><dd><code>List&lt;Integer&gt;</code> is <em>not</em> a <code>List&lt;Number&gt;</code> (otherwise you could add a Double to a list of Integers). Arrays are covariant and fail at runtime instead (<code>ArrayStoreException</code>).</dd>
+<dt>Type erasure</dt><dd>Generic types exist only at compile time; the bytecode uses the bounds (usually Object) plus casts. So at runtime <code>List&lt;String&gt;</code> and <code>List&lt;Integer&gt;</code> are the same class, and you can't write <code>new T()</code>, <code>new T[]</code>, <code>instanceof List&lt;String&gt;</code>, use primitives as type arguments, or overload <code>m(List&lt;String&gt;)</code> with <code>m(List&lt;Integer&gt;)</code>.</dd>
+<dt>Raw types</dt><dd><code>List</code> without a type argument: compiles with a warning and allows heap pollution, as below. Don't use them.</dd>
+</dl>
+{{run:R19}}
+
+<h2>I/O and serialization</h2>
+<table class="compact keep">
+<thead><tr><th>Family</th><th>Classes</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td>Byte streams</td><td><code>InputStream</code> / <code>OutputStream</code>: FileInputStream, BufferedInputStream, ObjectOutputStream</td><td>binary data, images, serialization</td></tr>
+<tr><td>Character streams</td><td><code>Reader</code> / <code>Writer</code>: FileReader, BufferedReader (<code>readLine</code>), InputStreamReader (bytes → chars with a charset), PrintWriter</td><td>text</td></tr>
+<tr><td>NIO.2 (Java 7+)</td><td><code>Path</code>, <code>Paths</code>/<code>Path.of</code>, <code>Files.readAllLines</code>, <code>Files.lines</code>, <code>Files.writeString</code>, <code>Files.walk</code></td><td>modern file handling; prefer it</td></tr>
+<tr><td>Console input</td><td><code>Scanner</code> (convenient, slow), <code>BufferedReader</code> + <code>StringTokenizer</code> (fast: use on Wingspan)</td><td>reading test input</td></tr>
+</tbody>
+</table>
+<p><strong>Buffering</strong> matters: reading one byte at a time from disk is a system call per byte; a buffered stream reads blocks. The decorator pattern is visible here: <code>new BufferedReader(new InputStreamReader(new FileInputStream(f), UTF_8))</code>.</p>
+<p><strong>Serialization</strong> turns an object graph into bytes (<code>ObjectOutputStream.writeObject</code>) and back. The class must implement the marker interface <code>Serializable</code>; <code>transient</code> fields are skipped and come back as default values; static fields aren't serialized; declare a <code>serialVersionUID</code> so compatible class changes don't break old data. Java serialization has a long history of security problems; services exchange JSON (Jackson) instead.</p>
+{{run:R35}}
+
+<h2>Reflection, annotations and proxies</h2>
+<p><strong>Reflection</strong> inspects and uses classes at runtime: <code>Class.forName("…")</code>, <code>getDeclaredMethods()</code>, <code>getDeclaredFields()</code>, <code>method.invoke(obj, args)</code>, <code>field.setAccessible(true)</code>. Frameworks depend on it: Spring creates beans and injects fields, JUnit finds <code>@Test</code> methods, Jackson reads getters, Hibernate fills entity fields. It's slower than direct calls and skips compile-time checks.</p>
+<p><strong>Annotations</strong> are metadata. Retention decides how long they live: <code>SOURCE</code> (discarded by the compiler: <code>@Override</code>), <code>CLASS</code> (in the bytecode, the default), <code>RUNTIME</code> (visible to reflection: <code>@Autowired</code>, <code>@GetMapping</code>, <code>@Entity</code>). <code>@Target</code> limits where they can be placed. Below, a tiny "router" finds methods by a custom runtime annotation, which is what Spring MVC does with <code>@GetMapping</code>.</p>
+{{run:R36}}
+<p><strong>Dynamic proxies</strong> (<code>java.lang.reflect.Proxy</code>) create, at runtime, an object implementing an interface whose calls all go to one handler. Spring wraps your beans in proxies like this (or CGLIB subclasses for classes) to add transactions, security and caching around your methods: this is <strong>AOP</strong>, and it's why <code>@Transactional</code> doesn't apply when a method calls another method of the same object (the call doesn't pass through the proxy).</p>
+{{run:R37}}
+</section>

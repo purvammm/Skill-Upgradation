@@ -1,0 +1,113 @@
+<section class="chapter" id="frontend">
+<div class="partlabel">Part G · Front end, process, AI</div>
+<h1><span class="num">26</span>HTML, CSS, JavaScript, TypeScript and Angular</h1>
+<p class="lede">Interviewers asked React or Angular questions whenever a front-end framework was on the resume (8 React reports), plus JavaScript hoisting, async/await, ES6, local vs session storage and responsive layouts without Bootstrap. Angular is on your resume, so this chapter covers the web basics and then Angular in depth. The JavaScript output boxes were produced by running each snippet with Node.js.</p>
+
+<h2>HTML essentials</h2>
+<ul>
+<li><strong>Structure:</strong> <code>&lt;!DOCTYPE html&gt;</code>, <code>&lt;html&gt;</code>, <code>&lt;head&gt;</code> (meta, title, links, the viewport tag <code>&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</code>), <code>&lt;body&gt;</code>.</li>
+<li><strong>Semantic tags</strong> (<code>header, nav, main, section, article, aside, footer, figure</code>) describe meaning, which helps screen readers and search engines; <code>div</code> and <code>span</code> carry none.</li>
+<li><strong>Block vs inline:</strong> block elements start on a new line and take the full width (div, p, h1, ul); inline ones flow in text (span, a, strong, img is inline-block-like).</li>
+<li><strong>Forms:</strong> <code>&lt;form action method&gt;</code>, inputs with <code>type</code> (text, email, number, date, password, checkbox, radio), <code>name</code>, <code>required</code>, <code>pattern</code>, <code>min/max</code>, a <code>&lt;label for&gt;</code> for each; GET puts fields in the URL, POST in the body.</li>
+<li><strong>Accessibility:</strong> alt text on images, labels on inputs, heading order, keyboard navigation, ARIA attributes only when native elements can't express it.</li>
+</ul>
+
+<h2>CSS essentials</h2>
+<dl class="terms wide">
+<dt>Box model</dt><dd>content + padding + border + margin. <code>box-sizing: border-box</code> makes <code>width</code> include padding and border, which is easier to reason about.</dd>
+<dt>Specificity</dt><dd>Which rule wins: inline styles &gt; ids &gt; classes, attributes and pseudo-classes &gt; elements; later rules win ties; <code>!important</code> overrides (avoid it).</dd>
+<dt>Positioning</dt><dd><code>static</code> (default), <code>relative</code> (offset from itself; a reference for absolute children), <code>absolute</code> (relative to the nearest positioned ancestor), <code>fixed</code> (to the viewport), <code>sticky</code> (scrolls, then sticks).</dd>
+<dt>Flexbox</dt><dd>One-dimensional layout: <code>display: flex</code>, <code>flex-direction</code>, <code>justify-content</code> (main axis), <code>align-items</code> (cross axis), <code>flex-wrap</code>, <code>gap</code>, <code>flex: 1</code>. Navbars, centring, toolbars.</dd>
+<dt>Grid</dt><dd>Two-dimensional: <code>display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr))</code> makes a responsive card grid without media queries.</dd>
+<dt>Responsive design</dt><dd>The viewport tag, fluid units (%, <code>rem</code> relative to the root font size, <code>em</code>, <code>vw/vh</code>), Flexbox/Grid, <strong>media queries</strong> (<code>@media (max-width: 768px) { … }</code>), mobile-first CSS (base styles for phones, <code>min-width</code> queries for larger screens), responsive images (<code>max-width: 100%</code>, <code>srcset</code>). This is the answer to "make it responsive without Bootstrap".</dd>
+<dt>Display and visibility</dt><dd><code>display: none</code> removes the element from layout; <code>visibility: hidden</code> hides it but keeps its space.</dd>
+</dl>
+
+<h2>JavaScript core <span class="tag must">Must</span></h2>
+<h3>var, let, const and hoisting</h3>
+<p><code>var</code> is function-scoped and <strong>hoisted</strong>: the declaration moves to the top of its function with the value <code>undefined</code>. <code>let</code> and <code>const</code> are block-scoped and also hoisted, but stay in the <strong>temporal dead zone</strong> until their line runs, so using them earlier throws a ReferenceError. <code>const</code> can't be reassigned (the object it holds can still change). Function <em>declarations</em> are hoisted with their body; function <em>expressions</em> assigned to a var are not. Use <code>const</code> by default, <code>let</code> when you reassign, never <code>var</code>.{{w:mdn-js}}</p>
+{{js:JS01}}
+<h3>Closures</h3>
+<p>A closure is a function that remembers the variables of the scope where it was created, even after that scope has finished. Uses: private state (counters, module pattern), callbacks, memoisation, function factories. The classic trap: callbacks created in a <code>var</code> loop share one variable; <code>let</code> creates a new binding per iteration.</p>
+{{js:JS02}}
+<h3>The event loop, promises and async/await</h3>
+<p>JavaScript runs on one thread. Synchronous code runs to completion on the <strong>call stack</strong>; asynchronous work (timers, network, file I/O) is handled by the browser or Node, and its callbacks wait in queues. When the stack is empty, the event loop first runs <strong>all microtasks</strong> (promise callbacks, <code>await</code> continuations, <code>queueMicrotask</code>) and then <strong>one macrotask</strong> (a <code>setTimeout</code> callback, an I/O event, a UI event), then microtasks again, and so on. So a resolved promise's <code>.then</code> runs before a <code>setTimeout(…, 0)</code>.</p>
+{{js:JS03}}
+<p>A <strong>Promise</strong> represents a future value: pending → fulfilled or rejected. <code>.then</code>, <code>.catch</code>, <code>.finally</code>. <code>async</code> functions always return a promise; <code>await</code> pauses the function (not the thread) until the promise settles, and a rejection becomes an exception you catch with try/catch. Combinators: <code>Promise.all</code> (all succeed, or fail fast on the first rejection), <code>allSettled</code> (wait for every result), <code>race</code> (first to settle), <code>any</code> (first to succeed).</p>
+{{js:JS04}}
+<h3>Equality, types and coercion</h3>
+<p><code>===</code> compares value and type; <code>==</code> converts types first, with surprising rules, so use <code>===</code>. Primitive types: string, number, bigint, boolean, undefined, symbol, null (<code>typeof null</code> is "object", a historical bug). Falsy values: <code>false, 0, -0, 0n, "", null, undefined, NaN</code>; everything else, including <code>[]</code>, <code>{}</code> and <code>"0"</code>, is truthy.</p>
+{{js:JS05}}
+<h3><code>this</code></h3>
+<p>For a normal function, <code>this</code> is decided by <em>how it's called</em>: the object before the dot; <code>undefined</code> for a plain call in strict mode; whatever <code>call</code>/<code>apply</code>/<code>bind</code> set. Arrow functions have no <code>this</code> of their own and use the surrounding scope's, which is why they're used for callbacks inside methods (and why Angular components use them in subscriptions).</p>
+{{js:JS06}}
+<h3>ES6+ features</h3>
+<p><code>let/const</code>, arrow functions, template literals (<code>`Hi ${name}`</code>), destructuring, spread and rest (<code>...</code>), default parameters, classes, modules (<code>import</code>/<code>export</code>), promises, <code>Map</code>/<code>Set</code>, optional chaining (<code>a?.b</code>), nullish coalescing (<code>??</code>, only for null/undefined, unlike <code>||</code>), and the array methods <code>map</code>, <code>filter</code>, <code>reduce</code>, <code>find</code>, <code>some</code>, <code>every</code>, <code>includes</code>. Note that <code>sort()</code> without a comparator sorts as strings and changes the array in place.</p>
+{{js:JS07}}
+<h3>Prototypes and classes</h3>
+<p>Every object has a hidden link to a <strong>prototype</strong>; property lookups walk up the prototype chain. <code>class</code> is syntax over prototypes: <code>extends</code> links the prototypes, <code>super</code> calls the parent, <code>#field</code> is truly private, <code>static</code> members live on the class.</p>
+{{js:JS08}}
+<h3>Browser storage and the DOM</h3>
+<table class="compact keep">
+<thead><tr><th></th><th>localStorage</th><th>sessionStorage</th><th>Cookie</th></tr></thead>
+<tbody>
+<tr><td>Lifetime</td><td>until cleared</td><td>until the tab closes</td><td>until its expiry (or the session)</td></tr>
+<tr><td>Size</td><td>about 5–10 MB</td><td>about 5 MB</td><td>about 4 KB</td></tr>
+<tr><td>Sent to the server</td><td>no</td><td>no</td><td>yes, with every request to its domain</td></tr>
+<tr><td>Readable by JavaScript</td><td>yes</td><td>yes</td><td>yes, unless HttpOnly</td></tr>
+<tr><td>Good for</td><td>preferences, cached UI state</td><td>a multi-step form in one tab</td><td>session ids and refresh tokens (HttpOnly, Secure, SameSite)</td></tr>
+</tbody>
+</table>
+<p><strong>DOM:</strong> the browser's tree of page elements (<code>document.querySelector</code>, <code>addEventListener</code>). Events bubble from the target up to its ancestors; <strong>event delegation</strong> attaches one listener to a parent. <strong>Debounce</strong> (run after the user stops typing for 300 ms) and <strong>throttle</strong> (at most once per interval) limit how often a handler runs.</p>
+
+<h2>TypeScript</h2>
+<p>TypeScript is JavaScript plus static types, compiled (transpiled) to JavaScript. Types catch mistakes at compile time and make editors smarter. Basics: <code>string, number, boolean, any</code> (turns checking off; avoid), <code>unknown</code> (safe "any": must narrow before use), <code>void, never</code>, arrays <code>number[]</code>, tuples <code>[string, number]</code>, union <code>string | null</code>, literal types <code>'GET' | 'POST'</code>, optional <code>name?: string</code>. <code>interface</code> and <code>type</code> describe object shapes (interfaces can be extended and merged; types also do unions). Classes with <code>public/private/protected/readonly</code> and constructor parameter properties (<code>constructor(private http: HttpClient) {}</code>), <strong>generics</strong> (<code>Observable&lt;Customer[]&gt;</code>), enums, utility types (<code>Partial&lt;T&gt;</code>, <code>Pick</code>, <code>Omit</code>, <code>Readonly</code>, <code>Record&lt;K, V&gt;</code>), and <strong>decorators</strong> (<code>@Component</code>, <code>@Injectable</code>), which Angular is built on.</p>
+
+<h2>Angular <span class="tag must">Must</span></h2>
+<p>Angular is Google's full TypeScript framework for single-page applications: components, templates, dependency injection, routing, forms, an HTTP client and a CLI in one package. (AngularJS, version 1, was a different JavaScript framework.) You taught four sessions: TypeScript basics, components and data binding, forms with services and HTTP, routing with CRUD; and an Angular 19 edition with standalone components and signals.{{w:tcs-sessions}}{{w:angular-docs}}</p>
+<h3>Building blocks</h3>
+<dl class="terms wide">
+<dt>Component</dt><dd>A TypeScript class + an HTML template + styles, declared with <code>@Component({ selector, templateUrl, styleUrl })</code>. The UI is a tree of components.</dd>
+<dt>Module vs standalone</dt><dd>Older apps group components in <code>@NgModule</code>s (declarations, imports, providers, bootstrap). Since Angular 14, and by default since 17–19, components are <strong>standalone</strong>: each lists its own <code>imports</code>, and the app boots with <code>bootstrapApplication(AppComponent, { providers: [provideRouter(routes), provideHttpClient()] })</code>.</dd>
+<dt>Template and data binding</dt><dd>Four kinds: <strong>interpolation</strong> <code>&#123;&#123; name &#125;&#125;</code> (component → view), <strong>property binding</strong> <code>[src]="imageUrl"</code> (component → view), <strong>event binding</strong> <code>(click)="save()"</code> (view → component), <strong>two-way binding</strong> <code>[(ngModel)]="name"</code> (both; "banana in a box").</dd>
+<dt>Directives</dt><dd><strong>Structural</strong> change the DOM's structure: <code>*ngIf</code>, <code>*ngFor</code>, <code>*ngSwitch</code>, replaced in Angular 17+ by built-in control flow <code>@if</code>, <code>@for (item of items; track item.id)</code>, <code>@switch</code>, and <code>@defer</code> for lazy blocks. <strong>Attribute</strong> directives change appearance or behaviour: <code>[ngClass]</code>, <code>[ngStyle]</code>, custom ones with <code>@Directive</code>. Components are directives with a template.</dd>
+<dt>Pipes</dt><dd>Transform values in templates: <code>&#123;&#123; price | currency:'INR' &#125;&#125;</code>, <code>date</code>, <code>uppercase</code>, <code>json</code>, <code>async</code> (subscribes to an Observable and unsubscribes automatically). Custom pipes with <code>@Pipe</code>; pure pipes rerun only when the input reference changes.</dd>
+<dt>Component communication</dt><dd>Parent → child with <code>@Input()</code> (or the signal <code>input()</code>); child → parent with <code>@Output() saved = new EventEmitter&lt;Customer&gt;()</code> (or <code>output()</code>); siblings and distant components through a shared service (with a Subject or a signal); <code>@ViewChild</code> to reach a child directly.</dd>
+<dt>Services and DI</dt><dd>A service (<code>@Injectable({ providedIn: 'root' })</code>) holds logic and data access shared across components; Angular's injector creates one and injects it through the constructor or <code>inject(CustomerService)</code>. <code>providedIn: 'root'</code> gives an app-wide singleton; providers on a component give each component instance its own.</dd>
+</dl>
+<h3>Lifecycle hooks, in order</h3>
+<table class="compact keep">
+<tbody>
+<tr><td><code>constructor</code></td><td>dependency injection only; inputs aren't set yet</td></tr>
+<tr><td><code>ngOnChanges</code></td><td>whenever an <code>@Input</code> changes (before ngOnInit, then on every change)</td></tr>
+<tr><td><code>ngOnInit</code></td><td>once, after the first inputs: load data here</td></tr>
+<tr><td><code>ngDoCheck</code></td><td>every change-detection run (custom change detection)</td></tr>
+<tr><td><code>ngAfterContentInit</code> / <code>Checked</code></td><td>after projected content (<code>&lt;ng-content&gt;</code>) is ready / checked</td></tr>
+<tr><td><code>ngAfterViewInit</code> / <code>Checked</code></td><td>after the component's view and children are ready: safe to use <code>@ViewChild</code></td></tr>
+<tr><td><code>ngOnDestroy</code></td><td>before removal: unsubscribe, clear timers</td></tr>
+</tbody>
+</table>
+<h3>RxJS and HTTP</h3>
+<p><code>HttpClient</code> methods return <strong>Observables</strong>: lazy streams that emit values over time and do nothing until something subscribes. Compared with a Promise: an Observable can emit many values, is cancellable (unsubscribe), lazy, and has operators. Useful operators: <code>map</code>, <code>filter</code>, <code>tap</code> (side effects), <code>catchError</code>, <code>retry</code>, <code>debounceTime</code> + <code>distinctUntilChanged</code> (search boxes), <code>switchMap</code> (cancel the previous request when a new one starts: type-ahead), <code>mergeMap</code> (run in parallel), <code>concatMap</code> (one after another), <code>forkJoin</code> (wait for several, like Promise.all), <code>combineLatest</code>. <strong>Subjects</strong> are both observer and observable: <code>Subject</code> (no initial value), <code>BehaviorSubject</code> (holds the current value; new subscribers get it immediately: shared state in services), <code>ReplaySubject</code>. Avoid leaks: the <code>async</code> pipe, <code>takeUntilDestroyed()</code>, or unsubscribe in ngOnDestroy.</p>
+<p><strong>Interceptors</strong> run for every HTTP request and response: add the <code>Authorization: Bearer</code> header, show a loader, handle 401 by refreshing the token or redirecting to login, log errors. <strong>CORS:</strong> during development, either enable CORS on Spring Boot for <code>http://localhost:4200</code> or use the Angular CLI dev proxy (<code>proxy.conf.json</code>), as in your Session 4 stretch task.</p>
+<h3>Routing</h3>
+<p>Routes map paths to components: <code>{ path: 'customers/:id', component: CustomerDetailComponent }</code>, a redirect <code>{ path: '', redirectTo: 'customers', pathMatch: 'full' }</code>, a wildcard <code>{ path: '**', component: NotFoundComponent }</code> (last). <code>&lt;router-outlet&gt;</code> is where the routed component appears; <code>routerLink="/customers"</code> navigates without a page reload; <code>Router.navigate(['/customers', id])</code> in code; read parameters with <code>ActivatedRoute</code> (or component input binding). <strong>Guards</strong> (<code>canActivate</code>, <code>canDeactivate</code>, now plain functions) protect routes, e.g. redirect to login; <strong>resolvers</strong> load data before showing a route; <strong>lazy loading</strong> (<code>loadComponent: () =&gt; import('./admin/admin.component')</code> or <code>loadChildren</code>) downloads a feature's code only when it's first visited.</p>
+<h3>Forms</h3>
+<table class="compact keep">
+<thead><tr><th></th><th>Template-driven</th><th>Reactive</th></tr></thead>
+<tbody>
+<tr><td>Defined in</td><td>the template (<code>ngModel</code>, <code>required</code>)</td><td>the component class (<code>FormGroup</code>, <code>FormControl</code>, <code>FormBuilder</code>, <code>Validators.required/email/minLength/pattern</code>)</td></tr>
+<tr><td>Data flow</td><td>two-way binding, asynchronous</td><td>explicit and synchronous; <code>valueChanges</code> is an Observable</td></tr>
+<tr><td>Testing</td><td>harder</td><td>easy (no template needed)</td></tr>
+<tr><td>Use for</td><td>simple forms</td><td>complex forms, dynamic fields (<code>FormArray</code>), custom and cross-field validators</td></tr>
+</tbody>
+</table>
+<p>Control states for validation messages: <code>valid/invalid</code>, <code>touched/untouched</code>, <code>dirty/pristine</code>, plus the <code>errors</code> object.</p>
+<h3>Change detection and signals</h3>
+<p>By default Angular uses <strong>Zone.js</strong> to notice async events (clicks, timers, HTTP) and then checks the whole component tree for changed bindings. <strong>OnPush</strong> (<code>changeDetection: ChangeDetectionStrategy.OnPush</code>) checks a component only when its input references change, an event happens inside it, or an async pipe emits, which is much faster for large trees and pushes you toward immutable data. <strong>Signals</strong> (Angular 16+): <code>count = signal(0)</code>, read with <code>count()</code>, change with <code>set</code>/<code>update</code>; <code>computed(() =&gt; …)</code> derives values that update automatically; <code>effect()</code> runs side effects. Angular then knows exactly which views depend on which values, enabling fine-grained updates and zoneless apps. Your Angular 19 lab built a signal-based CRUD service.</p>
+<h3>Build and the CLI</h3>
+<p><code>ng new</code>, <code>ng serve</code> (dev server on port 4200 with live reload), <code>ng generate component/service/guard</code>, <code>ng build</code> (production: ahead-of-time compilation, tree-shaking, minification, hashed file names), <code>ng test</code>. Environment files hold settings such as the API base URL.</p>
+<h3>Angular vs React, briefly</h3>
+<p>Angular is a complete framework (DI, router, forms, HTTP, CLI) in TypeScript with templates and two-way binding options; React is a UI library (JSX, one-way data flow, hooks like <code>useState</code>/<code>useEffect</code>, a virtual DOM) that you combine with other libraries for routing and state (Redux, Context). If you list only Angular, you can say you know React's concepts at that level.</p>
+<div class="say"><p>"An Angular app is a tree of components. Each has a TypeScript class and a template connected by data binding: interpolation and property binding into the view, event binding out of it. Shared logic and HTTP calls live in injectable services. HttpClient returns Observables, so I use RxJS operators like switchMap for searches and the async pipe to avoid leaks, and an interceptor adds the JWT to every request. Routing maps URLs to components, with guards for protected pages and lazy loading for big features. In newer versions I use standalone components and signals."</p></div>
+</section>

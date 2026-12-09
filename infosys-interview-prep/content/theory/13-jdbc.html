@@ -1,0 +1,95 @@
+<section class="chapter" id="jdbc">
+<h1><span class="num">13</span>JDBC, Servlets and JSP</h1>
+<p class="lede">You taught both of these, and "What is a Servlet?" was asked in Hyderabad. They also explain what Spring does for you: Spring Data sits on JDBC, and Spring MVC's <code>DispatcherServlet</code> is a servlet. The code in this chapter needs a database and a servlet container, so it was not run by the build; it uses only standard APIs.</p>
+
+<h2>JDBC architecture <span class="tag must">Must</span></h2>
+<p>JDBC (Java Database Connectivity) is a standard API in <code>java.sql</code> that lets Java talk to any relational database through a vendor <strong>driver</strong>. Your code uses interfaces; the driver provides the implementation.</p>
+<pre class="diagram">Java application → JDBC API (java.sql: DriverManager, Connection, Statement…) → JDBC driver (vendor jar) → database</pre>
+<table class="compact keep">
+<thead><tr><th>Driver type</th><th>How</th><th>Today</th></tr></thead>
+<tbody>
+<tr><td>1. JDBC-ODBC bridge</td><td>calls ODBC</td><td>removed in Java 8</td></tr>
+<tr><td>2. Native API</td><td>calls the DB's C client library</td><td>rare</td></tr>
+<tr><td>3. Network protocol</td><td>talks to a middleware server</td><td>rare</td></tr>
+<tr><td>4. Thin (pure Java)</td><td>speaks the DB's wire protocol directly</td><td>what everyone uses: MySQL Connector/J, Oracle ojdbc, PostgreSQL, Derby</td></tr>
+</tbody>
+</table>
+<table class="compact keep">
+<thead><tr><th>Interface / class</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td><code>DriverManager</code></td><td>opens connections from a URL (<code>jdbc:mysql://host:3306/db</code>, <code>jdbc:derby:memory:db;create=true</code>). Drivers register themselves automatically since JDBC 4 (no <code>Class.forName</code> needed)</td></tr>
+<tr><td><code>DataSource</code></td><td>the preferred factory for connections; backed by a connection pool (HikariCP in Spring Boot)</td></tr>
+<tr><td><code>Connection</code></td><td>a session with the database; transactions live here</td></tr>
+<tr><td><code>Statement</code></td><td>runs SQL built as a string: only for fixed SQL</td></tr>
+<tr><td><code>PreparedStatement</code></td><td>pre-compiled SQL with <code>?</code> placeholders: use it always</td></tr>
+<tr><td><code>CallableStatement</code></td><td>calls stored procedures: <code>{call raise_salary(?, ?)}</code></td></tr>
+<tr><td><code>ResultSet</code></td><td>a cursor over the rows; <code>next()</code>, <code>getInt("col")</code>, <code>getString(2)</code> (columns are 1-based)</td></tr>
+</tbody>
+</table>
+<p><strong>Execution methods:</strong> <code>executeQuery</code> (SELECT, returns a ResultSet), <code>executeUpdate</code> (INSERT/UPDATE/DELETE/DDL, returns the row count), <code>execute</code> (anything, returns true if there is a ResultSet), <code>executeBatch</code>.</p>
+
+<h3>The steps, in code</h3>
+<pre class="plain">public Optional&lt;Employee&gt; findById(long id) throws SQLException {
+    String sql = "SELECT id, name, salary FROM employee WHERE id = ?";
+    try (Connection con = dataSource.getConnection();               // 1. connect (from the pool)
+         PreparedStatement ps = con.prepareStatement(sql)) {         // 2. prepare
+        ps.setLong(1, id);                                           // 3. bind parameters (1-based)
+        try (ResultSet rs = ps.executeQuery()) {                     // 4. execute
+            if (rs.next()) {                                         // 5. process results
+                return Optional.of(new Employee(rs.getLong("id"), rs.getString("name"), rs.getLong("salary")));
+            }
+            return Optional.empty();
+        }
+    }                                                                // 6. close: automatic, reverse order
+}</pre>
+
+<h3>Statement vs PreparedStatement and SQL injection <span class="tag must">Must</span></h3>
+<p>With <code>Statement</code>, <code>"SELECT * FROM users WHERE name = '" + input + "'"</code> and the input <code>' OR '1'='1</code> becomes <code>WHERE name = '' OR '1'='1'</code>, which returns every user. That's <strong>SQL injection</strong>. A <code>PreparedStatement</code> sends the SQL and the values separately, so the input is always treated as data, never as SQL. It is also pre-compiled and cached by the database, so repeated runs are faster, and it handles types and escaping (dates, quotes). Placeholders can stand only for values, not for table or column names; whitelist those.</p>
+
+<h3>Transactions, batches, pooling</h3>
+<pre class="plain">con.setAutoCommit(false);                       // default is true: each statement commits on its own
+try {
+    debit.executeUpdate(); credit.executeUpdate();
+    con.commit();                               // both or neither
+} catch (SQLException e) {
+    con.rollback();                             // undo everything since the last commit
+    throw e;
+}
+// savepoints: Savepoint sp = con.setSavepoint(); … con.rollback(sp);
+// batches: for (…) { ps.setX(…); ps.addBatch(); }  int[] counts = ps.executeBatch();  // one round trip</pre>
+<p><strong>Connection pooling:</strong> opening a database connection costs a TCP handshake, authentication and session setup (tens of milliseconds). A pool keeps a set of open connections and lends them out; <code>close()</code> returns the connection to the pool. Spring Boot uses HikariCP by default (pool size about 10).</p>
+<p><strong>DAO pattern</strong> (your JDBC lab): an interface such as <code>EmployeeDao</code> with <code>save/findById/findAll/update/delete</code>, an implementation that holds all the SQL, and model classes. The rest of the code never sees SQL, so you can swap the storage, and it's the ancestor of Spring Data repositories.</p>
+<div class="say"><p>"JDBC is the standard API; a type-4 driver for the specific database implements it. I get a Connection from a pooled DataSource, run SQL through a PreparedStatement so user input can never become SQL, read the ResultSet, and close everything with try-with-resources. For multi-step changes I turn off auto-commit and commit or roll back together."</p></div>
+
+<h2>Servlets <span class="tag must">Must</span></h2>
+<p>A <strong>servlet</strong> is a Java class that handles HTTP requests inside a <strong>servlet container</strong> (web container) such as Tomcat or Jetty. The container listens on a port, parses HTTP, manages threads, maps URLs to servlets, and calls the servlet's methods with request and response objects. You extend <code>HttpServlet</code> and override <code>doGet</code>, <code>doPost</code>, <code>doPut</code>, <code>doDelete</code>.</p>
+<h3>Life cycle</h3>
+<pre class="diagram">class loaded → instance created (once) → init(ServletConfig)   once, at first request or at startup (load-on-startup)
+             → service(req, res) per request, each on its own thread → dispatches to doGet / doPost / …
+             → destroy()   once, when the app is stopped or undeployed</pre>
+<p>There is <strong>one instance</strong> per servlet, shared by all request threads. So don't keep request data in instance fields: that's a race condition. Use local variables, the request, or the session.</p>
+<table class="compact keep">
+<thead><tr><th></th><th>GET</th><th>POST</th></tr></thead>
+<tbody>
+<tr><td>Data</td><td>in the URL query string (visible, logged, bookmarked)</td><td>in the request body</td></tr>
+<tr><td>Size</td><td>limited by URL length (a few KB)</td><td>large (files)</td></tr>
+<tr><td>Semantics</td><td>read, safe, idempotent, cacheable</td><td>create / submit, not idempotent</td></tr>
+<tr><td>Back button / refresh</td><td>harmless</td><td>browser asks "resubmit?"; use Post-Redirect-Get</td></tr>
+</tbody>
+</table>
+<dl class="terms wide">
+<dt>ServletConfig vs ServletContext</dt><dd>Config: init parameters for one servlet. Context: one per web application, shared by all servlets (app-wide parameters, attributes, resources).</dd>
+<dt>Forward vs redirect</dt><dd><code>request.getRequestDispatcher("/view.jsp").forward(req, res)</code>: server-side, the same request, the URL doesn't change, attributes are kept. <code>response.sendRedirect("/list")</code>: tells the browser (302) to make a new request; the URL changes, request attributes are lost; works across applications.</dd>
+<dt>Session tracking</dt><dd>HTTP is stateless. Options: cookies, URL rewriting (<code>;jsessionid=</code>), hidden form fields, and <code>HttpSession</code> (<code>req.getSession()</code>), which the container ties to a <code>JSESSIONID</code> cookie. Sessions time out (30 minutes by default in Tomcat) or end with <code>invalidate()</code>.</dd>
+<dt>Filters</dt><dd>Code that runs before and after servlets for matching URLs, in a chain: logging, authentication, compression, CORS, encoding. Spring Security is a chain of filters.</dd>
+<dt>Listeners</dt><dd>React to events: <code>ServletContextListener</code> (app start/stop), <code>HttpSessionListener</code> (session created/destroyed).</dd>
+<dt>Configuration</dt><dd><code>web.xml</code> (deployment descriptor) or annotations: <code>@WebServlet("/products")</code>, <code>@WebFilter</code>, <code>@WebListener</code>.</dd>
+<dt>javax → jakarta</dt><dd>Tomcat 9 uses <code>javax.servlet</code>; Tomcat 10+ and Spring Boot 3+ use <code>jakarta.servlet</code> after Java EE moved to the Eclipse Foundation. Code must match the container.</dd>
+</dl>
+<h3>MVC with servlets (your Session 2 lab)</h3>
+<p>The <strong>controller</strong> is a servlet that reads parameters, calls the service/DAO (<strong>model</strong>), puts results in request attributes and forwards to a JSP (<strong>view</strong>) that renders HTML. Spring MVC generalises this: one front-controller servlet (<code>DispatcherServlet</code>) routes to many controller methods.</p>
+
+<h2>JSP in brief</h2>
+<p>A JSP is an HTML page with Java parts; the container translates it into a servlet on first request, compiles it, and then runs it like a servlet. Elements: directives (<code>&lt;%@ page import="…" %&gt;</code>), scriptlets (<code>&lt;% code %&gt;</code>, discouraged), expressions (<code>&lt;%= value %&gt;</code>), Expression Language (<code>${product.name}</code>) and JSTL tags (<code>&lt;c:forEach&gt;</code>, <code>&lt;c:if&gt;</code>). Implicit objects: <code>request</code>, <code>response</code>, <code>session</code>, <code>application</code>, <code>out</code>, <code>pageContext</code>, <code>config</code>, <code>page</code>, <code>exception</code>. Scopes: page, request, session, application. Modern Spring apps return JSON to an Angular or React front end, or use Thymeleaf templates instead of JSP.</p>
+<div class="say"><p>"A servlet is a Java class that the container, such as Tomcat, calls to handle HTTP requests. The container creates one instance, calls init once, then service on a separate thread for each request, which dispatches to doGet or doPost, and destroy at shutdown. Because the instance is shared between threads I keep request data out of fields. Spring MVC's DispatcherServlet is itself a servlet that routes requests to controllers."</p></div>
+</section>

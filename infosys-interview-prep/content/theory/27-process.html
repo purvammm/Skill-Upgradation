@@ -1,0 +1,145 @@
+<section class="chapter" id="process">
+<h1><span class="num">27</span>Git, Agile, SDLC, testing, Maven and Linux</h1>
+<p class="lede">Git came up in 7 interviews (push to main on paper, rebase, cherry-pick, revert vs delete from history, merge conflicts). You taught Agile/Scrum and Unix, and wrote JUnit tests in your capstone, so be ready to talk about all of them.</p>
+
+<h2>Git <span class="tag must">Must</span></h2>
+<h3>The model</h3>
+<pre class="diagram">working directory ──git add──▶ staging area (index) ──git commit──▶ local repository ──git push──▶ remote (origin)
+        ◀────────── git restore / checkout ───────────          ◀── git fetch / pull ───────────────
+
+A commit = a snapshot of the whole project + author, message, timestamp + a pointer to its parent commit(s),
+identified by a SHA hash. A branch is just a movable pointer to a commit. HEAD points to the branch you're on.</pre>
+<p>Git is <strong>distributed</strong>: every clone has the full history, so most operations are local and fast, and there's no single point of failure (SVN, by contrast, is centralised).</p>
+<table class="compact keep">
+<thead><tr><th>Task</th><th>Command</th></tr></thead>
+<tbody>
+<tr><td>Start</td><td><code>git init</code>, <code>git clone &lt;url&gt;</code>, <code>git config user.name / user.email</code></td></tr>
+<tr><td>Look</td><td><code>git status</code>, <code>git diff</code> (unstaged), <code>git diff --staged</code>, <code>git log --oneline --graph</code>, <code>git show &lt;sha&gt;</code>, <code>git blame file</code></td></tr>
+<tr><td>Save</td><td><code>git add file</code> / <code>git add -p</code> (pieces), <code>git commit -m "…"</code>, <code>git commit --amend</code> (fix the last commit before pushing)</td></tr>
+<tr><td>Branch</td><td><code>git branch</code>, <code>git switch -c feature/x</code> (or <code>checkout -b</code>), <code>git switch main</code>, <code>git branch -d x</code></td></tr>
+<tr><td>Sync</td><td><code>git fetch</code> (download only), <code>git pull</code> (= fetch + merge, or <code>--rebase</code>), <code>git push -u origin feature/x</code></td></tr>
+<tr><td>Combine</td><td><code>git merge feature/x</code>, <code>git rebase main</code>, <code>git cherry-pick &lt;sha&gt;</code></td></tr>
+<tr><td>Undo</td><td><code>git restore file</code> (discard working changes), <code>git restore --staged file</code> (unstage), <code>git revert &lt;sha&gt;</code>, <code>git reset</code></td></tr>
+<tr><td>Park work</td><td><code>git stash</code>, <code>git stash list</code>, <code>git stash pop</code></td></tr>
+<tr><td>Mark releases</td><td><code>git tag -a v1.0 -m "…"</code>, <code>git push --tags</code></td></tr>
+<tr><td>Ignore</td><td><code>.gitignore</code>: <code>target/</code>, <code>node_modules/</code>, <code>*.log</code>, <code>.env</code> (secrets never go in Git)</td></tr>
+</tbody>
+</table>
+<h3>merge vs rebase</h3>
+<pre class="diagram">Before:            A───B───C          main
+                        \
+                         D───E      feature
+
+git merge (on main):   A───B───C───────M      a merge commit M with two parents; history shows the branch
+                            \         /
+                             D───E───┘
+
+git rebase main (on feature): A───B───C───D'───E'   D and E are replayed as NEW commits on top of C:
+                                                     a straight line, but the commit ids change</pre>
+<p>Merge keeps true history and is safe on shared branches; rebase gives a clean linear history. <strong>Golden rule:</strong> never rebase commits that others have already pulled, because their copies would diverge. Interactive rebase (<code>git rebase -i</code>) squashes or rewords your own local commits before a pull request. A <strong>fast-forward</strong> merge just moves the pointer when the target hasn't moved.</p>
+<h3>reset vs revert</h3>
+<table class="compact keep">
+<tbody>
+<tr><td><code>git revert &lt;sha&gt;</code></td><td>creates a <em>new</em> commit that undoes that commit's changes. History is kept: <strong>safe on shared branches</strong>.</td></tr>
+<tr><td><code>git reset --soft HEAD~1</code></td><td>moves the branch back one commit; the changes stay staged.</td></tr>
+<tr><td><code>git reset --mixed HEAD~1</code> (default)</td><td>moves back; the changes stay in the working directory, unstaged.</td></tr>
+<tr><td><code>git reset --hard HEAD~1</code></td><td>moves back and <strong>discards</strong> the changes. Rewrites history: only for local, unpushed work. <code>git reflog</code> can still recover it for a while.</td></tr>
+</tbody>
+</table>
+<h3>Merge conflicts</h3>
+<p>Both branches changed the same lines. Git stops and marks the file:</p>
+<pre class="diagram">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+int timeout = 30;
+=======
+int timeout = 60;
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature/x</pre>
+<p>Edit the file to the correct result, remove the markers, <code>git add</code> it, then <code>git commit</code> (merge) or <code>git rebase --continue</code>. <code>git merge --abort</code> gives up. Avoid conflicts with small, short-lived branches and frequent pulls.</p>
+<h3>Branching strategies and the PR workflow</h3>
+<ul>
+<li><strong>GitHub flow:</strong> <code>main</code> is always deployable; short feature branches; pull request → review → CI → merge → deploy.</li>
+<li><strong>Git Flow:</strong> <code>main</code> (releases), <code>develop</code> (integration), <code>feature/*</code>, <code>release/*</code>, <code>hotfix/*</code>. Suits scheduled releases; heavier.</li>
+<li><strong>Trunk-based:</strong> everyone merges small changes into main at least daily, hiding unfinished work behind feature flags. Suits continuous delivery.</li>
+<li><strong>Pull request:</strong> push a branch, open a PR, CI runs tests, a reviewer comments, you push fixes, then squash-merge or merge. <code>main</code> is protected (no direct pushes; reviews and green checks required).</li>
+</ul>
+
+<h2>SDLC and Agile <span class="tag must">Must</span></h2>
+<p><strong>SDLC phases:</strong> requirements → design → implementation → testing → deployment → maintenance.</p>
+<table class="compact keep">
+<thead><tr><th>Model</th><th>How</th><th>Fits</th></tr></thead>
+<tbody>
+<tr><td>Waterfall</td><td>phases in sequence, each finished and signed off before the next</td><td>fixed, well-understood requirements (regulated projects); late feedback, costly changes</td></tr>
+<tr><td>V-model</td><td>Waterfall with a test level matched to each phase (requirements ↔ acceptance tests, design ↔ integration tests)</td><td>safety-critical systems</td></tr>
+<tr><td>Iterative / incremental</td><td>build in pieces, each a working increment</td><td>large systems with evolving parts</td></tr>
+<tr><td>Spiral</td><td>iterations driven by risk analysis</td><td>high-risk projects</td></tr>
+<tr><td>Agile (Scrum, Kanban)</td><td>short iterations, working software early, continuous feedback</td><td>changing requirements: most product work today</td></tr>
+</tbody>
+</table>
+<p><strong>Agile Manifesto (2001), four values:</strong> individuals and interactions over processes and tools; working software over comprehensive documentation; customer collaboration over contract negotiation; responding to change over following a plan. (The items on the right still matter; the left matters more.) It has 12 principles, among them: deliver working software frequently, welcome changing requirements, business and developers work together daily, sustainable pace, and regular reflection to improve.</p>
+<h3>Scrum</h3>
+<table class="compact keep">
+<tbody>
+<tr><td><strong>Roles (accountabilities)</strong></td><td><strong>Product Owner</strong>: owns and orders the product backlog, maximises value, says what to build. <strong>Scrum Master</strong>: coaches the team in Scrum and removes impediments; a servant leader, not a manager. <strong>Developers</strong>: everyone who builds the increment; self-managing and cross-functional.</td></tr>
+<tr><td><strong>Events</strong></td><td><strong>Sprint</strong> (a fixed 1–4 weeks, usually 2). <strong>Sprint planning</strong> (what and how; sets a sprint goal). <strong>Daily Scrum</strong> (15 minutes: progress toward the goal, plan for the day, impediments). <strong>Sprint review</strong> (show the increment to stakeholders, adapt the backlog). <strong>Retrospective</strong> (how the team works: keep, stop, start).</td></tr>
+<tr><td><strong>Artifacts</strong></td><td><strong>Product backlog</strong> (ordered list of everything wanted; commitment: product goal). <strong>Sprint backlog</strong> (items chosen for the sprint plus the plan; commitment: sprint goal). <strong>Increment</strong> (usable, done work; commitment: the Definition of Done).</td></tr>
+</tbody>
+</table>
+<p class="small">Following the 2020 Scrum Guide.{{w:scrum}}</p>
+<ul>
+<li><strong>User story:</strong> "As a <em>member</em>, I want to <em>renew a loan online</em>, so that <em>I don't have to visit the library</em>", with acceptance criteria (often Given–When–Then). Good stories follow INVEST: independent, negotiable, valuable, estimable, small, testable. An <strong>epic</strong> is a large story split into smaller ones.</li>
+<li><strong>Estimation:</strong> story points (relative effort and complexity, often Fibonacci 1, 2, 3, 5, 8, 13), estimated with <strong>planning poker</strong>. <strong>Velocity</strong> = points completed per sprint, used to forecast. A <strong>burndown chart</strong> shows the work remaining over the sprint.</li>
+<li><strong>Definition of Done</strong> (code reviewed, tests pass, deployed to staging, documented) vs <strong>Definition of Ready</strong> (a story is clear enough to start).</li>
+<li><strong>Kanban:</strong> a board (To do → In progress → Review → Done) with <strong>WIP limits</strong>, continuous flow instead of sprints; measures lead time and cycle time.</li>
+<li><strong>DevOps:</strong> development and operations working as one team with automation: CI (every push is built and tested), CD (every green build can be, or is, deployed), infrastructure as code, monitoring and fast feedback.</li>
+</ul>
+
+<h2>Testing</h2>
+<table class="compact keep">
+<thead><tr><th>Level</th><th>Tests</th><th>Tools</th></tr></thead>
+<tbody>
+<tr><td>Unit</td><td>one class or method in isolation, dependencies mocked; fast, many</td><td>JUnit 5, Mockito, AssertJ</td></tr>
+<tr><td>Integration</td><td>components together: repository + real database, controller + JSON</td><td><code>@DataJpaTest</code>, <code>@WebMvcTest</code>, Testcontainers</td></tr>
+<tr><td>System / end-to-end</td><td>the whole application through its UI or API</td><td>Selenium, Playwright, Cypress, REST Assured</td></tr>
+<tr><td>Acceptance (UAT)</td><td>does it meet the business need? done by users or the product owner</td><td></td></tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Test pyramid:</strong> many unit tests, fewer integration tests, few end-to-end tests (slow, brittle).</li>
+<li><strong>Functional vs non-functional:</strong> what it does vs how well: performance, load and stress testing (JMeter, Gatling), security, usability.</li>
+<li><strong>Black box vs white box:</strong> testing by inputs and outputs without seeing code (equivalence classes, boundary values) vs tests designed from the code's paths (coverage).</li>
+<li><strong>Smoke</strong> (do the critical paths work at all after a build?), <strong>sanity</strong> (does this specific fix work?), <strong>regression</strong> (did anything that used to work break?).</li>
+<li><strong>TDD:</strong> red (write a failing test) → green (make it pass simply) → refactor. <strong>BDD:</strong> behaviour written as Given–When–Then scenarios (Cucumber).</li>
+</ul>
+<pre class="plain">@ExtendWith(MockitoExtension.class)
+class LoanServiceTest {
+    @Mock LoanRepository loans;               // fake dependency
+    @Mock CopyRepository copies;
+    @InjectMocks LoanService service;         // the class under test, with the mocks injected
+
+    @Test
+    void refusesWhenMemberHasMaxLoans() {
+        when(loans.countActiveByMember(7L)).thenReturn(3L);                 // arrange
+        assertThrows(LoanLimitException.class, () -&gt; service.issue(7L, 42L)); // act + assert
+        verify(copies, never()).save(any());                                // nothing was saved
+    }
+}
+// JUnit 5: @Test, @BeforeEach/@AfterEach, @BeforeAll/@AfterAll (static), @DisplayName, @Disabled,
+//          @ParameterizedTest + @ValueSource/@CsvSource, assertEquals/assertTrue/assertThrows/assertAll</pre>
+
+<h2>Maven</h2>
+<p>Maven builds Java projects from a <code>pom.xml</code>: coordinates (<code>groupId</code>, <code>artifactId</code>, <code>version</code>), dependencies (downloaded from Maven Central into <code>~/.m2</code>, with transitive dependencies resolved), plugins, and a standard layout (<code>src/main/java</code>, <code>src/main/resources</code>, <code>src/test/java</code>). <strong>Lifecycle phases</strong>, each running all earlier ones: <code>validate → compile → test → package</code> (jar/war) <code>→ verify → install</code> (to the local repo) <code>→ deploy</code> (to a remote repo); plus <code>clean</code>. <strong>Scopes:</strong> <code>compile</code> (default), <code>provided</code> (supplied at runtime, e.g. the servlet API in Tomcat), <code>runtime</code> (JDBC drivers), <code>test</code>. Spring Boot's parent POM / BOM manages compatible versions so you can omit them. Gradle is the main alternative (Groovy or Kotlin DSL, incremental builds).</p>
+
+<h2>Linux / Unix commands</h2>
+<table class="compact keep">
+<tbody>
+<tr><td>Files</td><td><code>ls -la</code>, <code>cd</code>, <code>pwd</code>, <code>mkdir -p</code>, <code>cp -r</code>, <code>mv</code>, <code>rm -r</code>, <code>touch</code>, <code>cat</code>, <code>less</code>, <code>head -n 20</code>, <code>tail -f app.log</code> (follow a log)</td></tr>
+<tr><td>Search</td><td><code>grep -rin "error" logs/</code>, <code>find . -name "*.java" -mtime -1</code>, <code>which java</code></td></tr>
+<tr><td>Text</td><td><code>wc -l</code>, <code>sort</code>, <code>uniq -c</code>, <code>cut -d, -f2</code>, <code>awk '{print $1}'</code>, <code>sed 's/old/new/g'</code>; pipes: <code>grep ERROR app.log | sort | uniq -c | sort -rn | head</code></td></tr>
+<tr><td>Permissions</td><td><code>chmod 755 run.sh</code> (owner rwx = 7, group r-x = 5, others r-x = 5; r = 4, w = 2, x = 1), <code>chmod +x</code>, <code>chown user:group file</code></td></tr>
+<tr><td>Processes</td><td><code>ps -ef | grep java</code>, <code>top</code> / <code>htop</code>, <code>kill PID</code> (SIGTERM, polite), <code>kill -9 PID</code> (SIGKILL, forced), <code>nohup cmd &amp;</code>, <code>jobs</code>, <code>bg</code>/<code>fg</code></td></tr>
+<tr><td>System and network</td><td><code>df -h</code> (disk), <code>du -sh dir</code>, <code>free -h</code> (memory), <code>uname -a</code>, <code>ss -tulpn</code> / <code>netstat</code> (who listens on which port), <code>curl -i http://localhost:8080/actuator/health</code>, <code>ping</code>, <code>ssh user@host</code>, <code>scp</code></td></tr>
+<tr><td>Archives</td><td><code>tar -czvf app.tar.gz dir/</code>, <code>tar -xzvf app.tar.gz</code>, <code>zip/unzip</code></td></tr>
+<tr><td>Redirection</td><td><code>&gt;</code> overwrite, <code>&gt;&gt;</code> append, <code>2&gt;&amp;1</code> errors to the same place, <code>|</code> pipe, <code>&amp;&amp;</code> run the next if this succeeded</td></tr>
+</tbody>
+</table>
+<div class="say"><p>"I never rewrite shared history: on a shared branch I undo with git revert, which adds a commit, and I use reset only for local work. I rebase my own feature branch on main before opening a pull request to keep history clean, and resolve any conflict by editing the file, staging it and continuing. Main is protected, so everything goes through a reviewed PR with green CI."</p></div>
+</section>

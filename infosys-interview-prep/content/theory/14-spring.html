@@ -1,0 +1,109 @@
+<section class="chapter" id="spring">
+<div class="partlabel">Part C · Spring and the back end</div>
+<h1><span class="num">14</span>Spring core and Spring Boot</h1>
+<p class="lede">Spring Boot is on your resume and you taught four sessions of it, so expect "how does it work inside" questions: IoC, dependency injection, bean scopes and life cycle, AOP, auto-configuration, profiles. Spring code in this book is illustrative (it needs the Spring jars to run); the plain-Java proxy demo in chapter 9 shows the mechanism underneath.</p>
+
+<h2>Why Spring</h2>
+<p>Without a framework, classes create their own dependencies (<code>new OrderService(new MySqlOrderRepository(new DataSource(…)))</code>), which hard-wires implementations, makes testing with mocks awkward and scatters transaction, security and logging code everywhere. Spring's core idea is <strong>Inversion of Control</strong>: the framework creates your objects and supplies their dependencies, and it adds cross-cutting behaviour (transactions, security, caching) around them through proxies.</p>
+
+<h2>IoC container and dependency injection <span class="tag must">Must</span></h2>
+<dl class="terms wide">
+<dt>Bean</dt><dd>An object created, wired and managed by the Spring container.</dd>
+<dt>IoC container</dt><dd><code>BeanFactory</code> is the basic container (lazy). <code>ApplicationContext</code> extends it with eager singleton creation, events, internationalisation, AOP integration and environment/profile support; it's what every app uses. Spring Boot creates one for you (<code>SpringApplication.run</code>).</dd>
+<dt>Dependency injection</dt><dd>The container passes a bean its dependencies instead of the bean looking them up.</dd>
+</dl>
+<table class="compact keep">
+<thead><tr><th>Injection type</th><th>How</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr><td><strong>Constructor</strong></td><td>dependencies are constructor parameters; with one constructor, <code>@Autowired</code> is optional</td><td><strong>preferred</strong>: fields can be <code>final</code>, dependencies are explicit, the object is never half-built, easy to test with <code>new</code> and mocks, circular dependencies fail fast at startup</td></tr>
+<tr><td>Setter</td><td><code>@Autowired</code> on a setter</td><td>for optional dependencies or ones that change</td></tr>
+<tr><td>Field</td><td><code>@Autowired</code> on a field</td><td>avoid: hidden dependencies, needs reflection, can't be final, hard to unit test</td></tr>
+</tbody>
+</table>
+<pre class="plain">@Service
+public class OrderService {
+    private final OrderRepository repo;            // final: set once
+    private final PaymentGateway payments;
+
+    public OrderService(OrderRepository repo, PaymentGateway payments) {   // Spring injects both
+        this.repo = repo;
+        this.payments = payments;
+    }
+}</pre>
+<h3>Declaring beans</h3>
+<ul>
+<li><strong>Component scanning:</strong> classes annotated with a stereotype in the scanned packages (the main class's package and below). <code>@Component</code> (generic), <code>@Service</code> (business logic), <code>@Repository</code> (data access; adds translation of persistence exceptions to <code>DataAccessException</code>), <code>@Controller</code> / <code>@RestController</code> (web). They are all <code>@Component</code> underneath; the specific ones document intent and enable extra behaviour.</li>
+<li><strong>Java configuration:</strong> a <code>@Configuration</code> class with <code>@Bean</code> methods, for objects you construct yourself, typically from library classes you can't annotate (<code>RestClient</code>, <code>ObjectMapper</code>, <code>PasswordEncoder</code>). <code>@Configuration</code> classes are proxied so calling one <code>@Bean</code> method from another returns the same singleton.</li>
+<li><strong>XML</strong> (<code>&lt;bean id="…" class="…"&gt;</code>): the original style; legacy.</li>
+</ul>
+<h3>Resolving which bean to inject</h3>
+<p>By type first. If several beans match, Spring throws <code>NoUniqueBeanDefinitionException</code> unless one is <code>@Primary</code> (the default choice), the injection point has <code>@Qualifier("name")</code> (which beats @Primary), or the parameter name matches a bean name. You can inject every implementation as a <code>List&lt;PaymentGateway&gt;</code> or <code>Map&lt;String, PaymentGateway&gt;</code> (bean name → bean), which is a neat way to implement the strategy pattern. No match: <code>NoSuchBeanDefinitionException</code>, unless the dependency is <code>Optional</code> or <code>@Autowired(required = false)</code>.</p>
+
+<h2>Bean scopes <span class="tag must">Must</span></h2>
+<table class="compact keep">
+<thead><tr><th>Scope</th><th>Instances</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td><strong>singleton</strong> (default)</td><td>one per container</td><td>shared by all threads: keep it <strong>stateless</strong> (no per-request fields). Not the GoF Singleton: one per container, not per JVM</td></tr>
+<tr><td>prototype</td><td>a new one every time it's requested</td><td>Spring doesn't manage its destruction; injecting it into a singleton gives you one instance only (use <code>ObjectProvider</code> to get fresh ones)</td></tr>
+<tr><td>request</td><td>one per HTTP request</td><td>web only</td></tr>
+<tr><td>session</td><td>one per HTTP session</td><td>web only</td></tr>
+<tr><td>application</td><td>one per ServletContext</td><td>web only</td></tr>
+<tr><td>websocket</td><td>one per WebSocket session</td><td></td></tr>
+</tbody>
+</table>
+
+<h2>Bean life cycle</h2>
+<pre class="diagram">instantiate (constructor) → populate properties (inject dependencies) → Aware callbacks (BeanNameAware, ApplicationContextAware)
+→ BeanPostProcessor.postProcessBeforeInitialization → @PostConstruct / InitializingBean.afterPropertiesSet / init-method
+→ BeanPostProcessor.postProcessAfterInitialization   ← AOP proxies are created here
+→ bean ready for use … → on shutdown: @PreDestroy / DisposableBean.destroy / destroy-method   (singletons only)</pre>
+<p><strong>Circular dependencies</strong> (A needs B, B needs A) fail at startup with constructor injection, and Spring Boot 2.6+ also forbids them by default for field injection. Fix the design: extract the shared part into a third bean, or use an event. <code>@Lazy</code> on one side is a workaround.</p>
+
+<h2>AOP: aspect-oriented programming</h2>
+<p>AOP moves <strong>cross-cutting concerns</strong> (logging, transactions, security, caching, metrics, retries) out of business code. Spring implements it with <strong>proxies</strong>: the bean you get injected is a wrapper that runs the extra logic and then calls your real object.</p>
+<dl class="terms wide">
+<dt>Aspect</dt><dd>a class holding cross-cutting logic (<code>@Aspect</code>).</dd>
+<dt>Join point</dt><dd>a point in execution; in Spring AOP always a method call.</dd>
+<dt>Pointcut</dt><dd>an expression choosing join points: <code>execution(* com.app.service.*.*(..))</code>, <code>@annotation(Loggable)</code>.</dd>
+<dt>Advice</dt><dd>what runs and when: <code>@Before</code>, <code>@AfterReturning</code>, <code>@AfterThrowing</code>, <code>@After</code> (finally), <code>@Around</code> (wraps the call; can change arguments, the result, or skip the call).</dd>
+<dt>Weaving</dt><dd>linking aspects to targets. Spring weaves at runtime with proxies; AspectJ can weave at compile or load time.</dd>
+<dt>Proxy type</dt><dd>JDK dynamic proxy (the bean implements an interface; proxy implements the same interfaces) or CGLIB (generates a subclass; Spring Boot's default). Hence final classes and methods can't be advised by CGLIB.</dd>
+</dl>
+<p><strong>The self-invocation trap:</strong> a call from one method of a bean to another method of the same bean uses <code>this</code>, not the proxy, so advice such as <code>@Transactional</code>, <code>@Async</code> or <code>@Cacheable</code> on the second method does not run. Same for private methods. Move the method to another bean, or inject the bean's own proxy.</p>
+<pre class="plain">@Aspect @Component
+public class TimingAspect {
+    @Around("@annotation(com.app.Timed)")
+    public Object time(ProceedingJoinPoint pjp) throws Throwable {
+        long start = System.nanoTime();
+        try { return pjp.proceed(); }                          // call the real method
+        finally { log.info("{} took {} ms", pjp.getSignature(), (System.nanoTime() - start) / 1_000_000); }
+    }
+}</pre>
+
+<h2>Spring Boot <span class="tag must">Must</span></h2>
+<p>Spring Boot is Spring with opinions: <strong>auto-configuration</strong>, <strong>starter</strong> dependencies, an <strong>embedded server</strong>, externalised configuration and <strong>Actuator</strong>. You get a runnable app with almost no setup and run it with <code>java -jar app.jar</code>.</p>
+<dl class="terms wide">
+<dt><code>@SpringBootApplication</code></dt><dd>= <code>@SpringBootConfiguration</code> (a <code>@Configuration</code>) + <code>@EnableAutoConfiguration</code> + <code>@ComponentScan</code> of this package and sub-packages. Your "golden rule" for the batches: classes outside the main class's package tree are not scanned, and every request returns 404.</dd>
+<dt>Auto-configuration</dt><dd>Boot reads the list of auto-configuration classes from <code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code> (<code>spring.factories</code> before Boot 2.7). Each is guarded by conditions: <code>@ConditionalOnClass</code> (is H2 on the classpath?), <code>@ConditionalOnMissingBean</code> (did the user define their own DataSource?), <code>@ConditionalOnProperty</code>. Your own beans always win. See the decisions with <code>--debug</code> or <code>/actuator/conditions</code>; turn one off with <code>@SpringBootApplication(exclude = DataSourceAutoConfiguration.class)</code>.</dd>
+<dt>Starters</dt><dd>Curated dependency bundles with compatible versions managed by the Boot parent/BOM: <code>spring-boot-starter-web</code> (Spring MVC, Jackson, Tomcat), <code>-data-jpa</code> (Hibernate, HikariCP), <code>-validation</code>, <code>-security</code>, <code>-actuator</code>, <code>-test</code> (JUnit 5, Mockito, AssertJ).</dd>
+<dt>Embedded server</dt><dd>Tomcat by default (Jetty or Undertow by swapping starters); the app is a fat jar with the server inside, not a WAR deployed to a server. <code>server.port=8081</code>; port 0 picks a random free one.</dd>
+<dt>Externalised config</dt><dd><code>application.properties</code> or <code>.yml</code>. Precedence, highest first: command-line arguments → Java system properties → OS environment variables (<code>SPRING_DATASOURCE_URL</code>) → profile-specific files → <code>application.yml</code> → defaults. So the same jar runs anywhere with different settings.</dd>
+<dt>Profiles</dt><dd><code>application-dev.yml</code>, <code>application-prod.yml</code>; activate with <code>spring.profiles.active=prod</code> or <code>--spring.profiles.active=prod</code>; <code>@Profile("dev")</code> on beans (a fake mail sender in dev).</dd>
+<dt><code>@Value</code> vs <code>@ConfigurationProperties</code></dt><dd><code>@Value("${app.tax-rate:0.18}")</code> for one value (with a default after the colon). <code>@ConfigurationProperties(prefix = "app")</code> binds a whole group into a typed class (or record), with relaxed names and validation.</dd>
+<dt>Actuator</dt><dd>Production endpoints: <code>/actuator/health</code> (also liveness/readiness for Kubernetes), <code>info</code>, <code>metrics</code>, <code>prometheus</code>, <code>loggers</code> (change log levels live), <code>env</code>, <code>beans</code>, <code>mappings</code>. Only <code>health</code> is exposed over HTTP by default; secure the rest.</dd>
+<dt>DevTools</dt><dd>automatic restart and live reload in development; disabled in a packaged jar.</dd>
+<dt>Runners</dt><dd><code>CommandLineRunner</code> / <code>ApplicationRunner</code> beans run once after startup (seed data, warm a cache).</dd>
+<dt>Logging</dt><dd>SLF4J API with Logback by default; levels per package: <code>logging.level.com.app=DEBUG</code>.</dd>
+</dl>
+<h3>What happens at startup</h3>
+<ol>
+<li><code>SpringApplication.run</code> creates the <code>Environment</code> (profiles, properties) and the ApplicationContext.</li>
+<li>Component scanning registers bean definitions; auto-configuration adds more, subject to conditions.</li>
+<li>BeanFactory post-processors run; singletons are created in dependency order and wired; post-processors wrap them in proxies where needed.</li>
+<li>The embedded Tomcat starts and the <code>DispatcherServlet</code> is registered.</li>
+<li>Runners execute; the app publishes <code>ApplicationReadyEvent</code>.</li>
+</ol>
+<h3>Versions</h3>
+<p>Spring Boot 3 (Nov 2022) needs Java 17, moved from <code>javax.*</code> to <code>jakarta.*</code>, and added native images with GraalVM and Micrometer observability. Spring Boot 4 (Nov 2025) is built on Spring Framework 7 and Jakarta EE 11; your capstone guide uses Boot 4.1 with Java 17.{{w:spring-ref}}{{w:tcs-sessions}}</p>
+<div class="say"><p>"Spring's container creates beans and injects their dependencies, ideally through the constructor, so classes depend on interfaces and are easy to test. Spring Boot adds auto-configuration: it looks at the classpath and my properties and configures what's missing, for example a DataSource and Hibernate when it sees the JPA starter and a driver, while my own beans always take priority. The app runs with an embedded Tomcat as one jar, and profiles plus externalised configuration let the same jar run in dev and prod."</p></div>
+</section>

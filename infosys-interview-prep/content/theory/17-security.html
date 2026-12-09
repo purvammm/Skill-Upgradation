@@ -1,0 +1,113 @@
+<section class="chapter" id="security">
+<h1><span class="num">17</span>Security: Spring Security, JWT, OAuth2, OWASP</h1>
+<p class="lede">Authentication vs authorization and JWT came up in 4 interviews, "how does a token reach the backend?" in one, and the session-expiry-during-payment scenario in another. Your capstone's Day 6 covers BCrypt, roles and 401 vs 403.</p>
+
+<h2>Authentication vs authorization <span class="tag must">Must</span></h2>
+<table class="compact keep">
+<thead><tr><th></th><th>Authentication (AuthN)</th><th>Authorization (AuthZ)</th></tr></thead>
+<tbody>
+<tr><td>Question</td><td>Who are you?</td><td>What may you do?</td></tr>
+<tr><td>How</td><td>password, OTP, certificate, biometric, token</td><td>roles, permissions, ownership rules, policies</td></tr>
+<tr><td>Order</td><td>first</td><td>after authentication</td></tr>
+<tr><td>Failure</td><td><strong>401 Unauthorized</strong></td><td><strong>403 Forbidden</strong></td></tr>
+<tr><td>Example</td><td>logging in with email and password</td><td>only ADMIN may delete a book; a member may see only their own loans</td></tr>
+</tbody>
+</table>
+
+<h2>Spring Security architecture</h2>
+<pre class="diagram">request → DelegatingFilterProxy (a servlet filter) → FilterChainProxy → SecurityFilterChain (ordered filters):
+   CorsFilter → CsrfFilter → (BearerTokenAuthenticationFilter | UsernamePasswordAuthenticationFilter | BasicAuthenticationFilter)
+   → … → ExceptionTranslationFilter (401 / 403) → AuthorizationFilter → DispatcherServlet → controller
+
+Authentication: filter builds an Authentication request → AuthenticationManager (ProviderManager)
+   → AuthenticationProvider (DaoAuthenticationProvider) → UserDetailsService.loadUserByUsername + PasswordEncoder.matches
+   → success: Authentication stored in SecurityContextHolder (a ThreadLocal) for this request</pre>
+<pre class="plain">@Configuration @EnableMethodSecurity
+public class SecurityConfig {
+    @Bean
+    SecurityFilterChain api(HttpSecurity http) throws Exception {
+        return http
+            .csrf(csrf -&gt; csrf.disable())                                    // stateless API with tokens, no cookies
+            .sessionManagement(s -&gt; s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(auth -&gt; auth
+                .requestMatchers("/api/auth/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                .requestMatchers(HttpMethod.DELETE, "/api/books/**").hasRole("ADMIN")
+                .anyRequest().authenticated())
+            .oauth2ResourceServer(o -&gt; o.jwt(Customizer.withDefaults()))   // validate Bearer JWTs
+            .build();
+    }
+    @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
+}
+
+// method level
+@PreAuthorize("hasRole('ADMIN') or #memberId == authentication.name")
+public List&lt;Loan&gt; loansOf(String memberId) { … }</pre>
+<p><strong>Password storage:</strong> never store passwords or reversible encryptions of them. Store a slow, salted hash: <strong>BCrypt</strong> (cost factor, default 10), Argon2 or PBKDF2. A random salt per user means identical passwords have different hashes and precomputed rainbow tables don't work; the slowness makes brute force expensive. MD5 and SHA-256 alone are too fast.</p>
+
+<h2>Sessions vs tokens</h2>
+<table class="compact keep">
+<thead><tr><th></th><th>Server session (cookie)</th><th>JWT (token)</th></tr></thead>
+<tbody>
+<tr><td>State</td><td>on the server (memory, Redis); the cookie holds only a session id</td><td>in the token itself, signed</td></tr>
+<tr><td>Scaling</td><td>needs sticky sessions or a shared session store</td><td>any instance can verify it: stateless</td></tr>
+<tr><td>Revocation</td><td>easy: delete the session</td><td>hard until it expires: keep access tokens short, add a deny-list or rotate refresh tokens</td></tr>
+<tr><td>CSRF</td><td>yes (browser sends cookies automatically): needs CSRF tokens / SameSite</td><td>no, if sent in the Authorization header</td></tr>
+<tr><td>Best for</td><td>classic server-rendered web apps</td><td>SPAs (Angular), mobile apps, APIs, microservices</td></tr>
+</tbody>
+</table>
+
+<h2>JWT <span class="tag must">Must</span></h2>
+<p>A JSON Web Token is three base64url parts joined by dots: <code>header.payload.signature</code>.{{w:jwt-rfc}}</p>
+<pre class="diagram">header    {"alg":"HS256","typ":"JWT"}
+payload   {"sub":"asha@x.com","roles":["MEMBER"],"iat":1765440000,"exp":1765440900,"iss":"library-api"}
+signature HMACSHA256(base64url(header) + "." + base64url(payload), secret)      (or RS256 with a private key)</pre>
+<ul>
+<li><strong>Signed, not encrypted:</strong> anyone can decode and read the payload, so never put passwords or personal data in it. The signature only proves nobody changed it. (JWE is the encrypted variant.)</li>
+<li><strong>HS256</strong> uses one shared secret for signing and checking; <strong>RS256/ES256</strong> sign with a private key and verify with a public key, so services can verify without being able to issue tokens (publish the keys at a JWKS URL).</li>
+<li><strong>Claims:</strong> registered ones like <code>sub</code> (subject), <code>exp</code> (expiry), <code>iat</code> (issued at), <code>iss</code> (issuer), <code>aud</code> (audience), <code>jti</code> (id); plus your own (roles).</li>
+<li><strong>Validation on every request:</strong> signature, <code>exp</code>, <code>iss</code>, <code>aud</code>, and the algorithm (reject <code>alg: none</code>).</li>
+<li><strong>Access + refresh tokens:</strong> a short-lived access token (5–15 minutes) on every call, and a long-lived refresh token, stored in an HttpOnly cookie and rotated on each use, to get new access tokens silently. Logout = revoke the refresh token.</li>
+<li><strong>Where the browser keeps it:</strong> memory or an HttpOnly, Secure, SameSite cookie. <code>localStorage</code> is readable by any script on the page, so an XSS bug can steal it.</li>
+</ul>
+<h3>The full flow ("how does a token reach the backend?")</h3>
+<ol>
+<li>The user submits credentials over HTTPS to <code>POST /api/auth/login</code>.</li>
+<li>The server loads the user, checks the BCrypt hash, and signs a JWT with the user id, roles and expiry.</li>
+<li>The client stores it and sends <code>Authorization: Bearer &lt;token&gt;</code> on every request (an Angular <code>HttpInterceptor</code> adds the header automatically).</li>
+<li>A filter on the server, before any controller, extracts the token, verifies signature and expiry, and puts an <code>Authentication</code> with the roles into the <code>SecurityContext</code>. Invalid or missing: 401.</li>
+<li>Authorization rules check the roles for the URL or method: not allowed → 403.</li>
+<li>Near expiry, the client calls <code>/api/auth/refresh</code> with the refresh cookie and gets a new access token.</li>
+</ol>
+
+<h2>OAuth 2.0 and OpenID Connect</h2>
+<p><strong>OAuth 2.0</strong> is a framework for <em>delegated authorization</em>: a user lets an application access their data on another service without giving it their password ("Allow this app to read your Google Drive").{{w:oauth-rfc}} <strong>OpenID Connect</strong> adds <em>authentication</em> on top: an ID token (a JWT) that says who the user is ("Sign in with Google").</p>
+<dl class="terms wide">
+<dt>Roles</dt><dd><strong>Resource owner</strong> (the user), <strong>client</strong> (the app), <strong>authorization server</strong> (issues tokens: Keycloak, Okta, Auth0, Google, Azure AD), <strong>resource server</strong> (the API that accepts tokens: your Spring Boot service).</dd>
+<dt>Authorization code + PKCE</dt><dd>For web and mobile apps with users: redirect the user to the authorization server, they log in and consent, the app gets a one-time code and exchanges it for tokens. PKCE (a random code verifier and its hash) stops a stolen code from being used. The recommended flow for SPAs too.</dd>
+<dt>Client credentials</dt><dd>Machine to machine, no user: a service authenticates with its own id and secret to call another service.</dd>
+<dt>Deprecated</dt><dd>The implicit flow and the password grant.</dd>
+<dt>Scopes</dt><dd>what the token allows: <code>read:books</code>, <code>openid profile email</code>.</dd>
+</dl>
+
+<h2>CORS and CSRF <span class="tag must">Must</span></h2>
+<p><strong>Same-origin policy:</strong> a browser page from <code>http://localhost:4200</code> (Angular) can't read responses from <code>http://localhost:8080</code> (Spring) unless the server allows it: the origin is scheme + host + port. <strong>CORS</strong> is how the server allows it, with response headers: <code>Access-Control-Allow-Origin: http://localhost:4200</code>, <code>-Allow-Methods</code>, <code>-Allow-Headers</code>, <code>-Allow-Credentials</code>. For non-simple requests (PUT, DELETE, JSON bodies, an Authorization header) the browser first sends a <strong>preflight</strong> <code>OPTIONS</code> request; if security blocks OPTIONS, every call fails with a CORS error. CORS is enforced by browsers only; Postman and curl ignore it. Configure it once (globally in Spring Security, or at the API gateway), not twice: duplicate <code>Access-Control-Allow-Origin</code> headers also fail. <code>*</code> can't be combined with credentials.</p>
+<p><strong>CSRF</strong> (cross-site request forgery): a malicious page makes your browser send a request to a site where you're logged in, and the browser attaches your session cookie automatically. Defences: a CSRF token that the attacker's page can't read, <code>SameSite=Lax/Strict</code> cookies, checking Origin. A stateless API that reads tokens from the Authorization header (not cookies) isn't exposed, which is why such APIs disable CSRF; if you put the JWT in a cookie, keep CSRF protection on.</p>
+
+<h2>OWASP Top 10 in one line each</h2>
+<table class="compact keep">
+<tbody>
+<tr><td>Broken access control</td><td>checking only that a user is logged in, not that the order belongs to them (IDOR: <code>/orders/124</code>). Check ownership on the server.</td></tr>
+<tr><td>Cryptographic failures</td><td>no HTTPS, weak hashing, secrets in code. Use TLS, BCrypt, a vault.</td></tr>
+<tr><td>Injection</td><td>SQL, command, LDAP injection. Prepared statements and parameterised JPQL; validate input.</td></tr>
+<tr><td>Insecure design</td><td>no rate limits on OTP or login; missing threat modelling.</td></tr>
+<tr><td>Security misconfiguration</td><td>default passwords, verbose stack traces, all Actuator endpoints open, permissive CORS.</td></tr>
+<tr><td>Vulnerable components</td><td>old libraries with known CVEs (Log4Shell, 2021). Dependency scanning, regular upgrades.</td></tr>
+<tr><td>Authentication failures</td><td>no lockout, weak passwords, tokens that never expire.</td></tr>
+<tr><td>Software and data integrity failures</td><td>unsigned updates, unsafe deserialization.</td></tr>
+<tr><td>Logging and monitoring failures</td><td>attacks go unnoticed; but never log passwords or tokens.</td></tr>
+<tr><td>Server-side request forgery (SSRF)</td><td>the server fetches a URL the attacker chose (cloud metadata). Allow-list destinations.</td></tr>
+</tbody>
+</table>
+<p class="small">Category names follow the 2021 list.{{w:owasp}} <strong>XSS</strong> (cross-site scripting, now under injection): attacker script runs in other users' browsers. Angular escapes interpolated values by default; also use a Content-Security-Policy and HttpOnly cookies.</p>
+<div class="say"><p>"Authentication proves who the caller is; authorization decides what they may do. Failing the first is 401, the second 403. For an Angular front end and a Spring API I use short-lived JWT access tokens sent in the Authorization header and a rotating refresh token in an HttpOnly cookie. A Spring Security filter validates the signature and expiry before any controller runs and puts the user's roles in the SecurityContext. Passwords are BCrypt hashes, all traffic is HTTPS, and CORS allows only the front-end origin."</p></div>
+</section>

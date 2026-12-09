@@ -1,0 +1,135 @@
+<section class="chapter" id="dbms">
+<div class="partlabel">Part D · Databases</div>
+<h1><span class="num">19</span>DBMS theory</h1>
+<p class="lede">Normalisation, 3NF and BCNF, ACID, indexes, CAP and DELETE vs TRUNCATE were each asked 3–4 times. This chapter covers them, with a normalisation worked from a bad table to BCNF, plus transactions, concurrency and storage.</p>
+
+<h2>Foundations</h2>
+<dl class="terms wide">
+<dt>DBMS vs file system</dt><dd>A DBMS adds a query language, concurrency control, transactions and recovery, integrity constraints, security and indexing; files give you none of these, so data gets duplicated and inconsistent.</dd>
+<dt>RDBMS</dt><dd>A DBMS based on the relational model: data in tables (relations) of rows (tuples) and columns (attributes), linked by keys, queried with SQL. Oracle, MySQL, PostgreSQL, SQL Server, Derby, H2.</dd>
+<dt>Schema vs instance</dt><dd>The structure (tables, columns, constraints) vs the data at a moment.</dd>
+<dt>Three-schema architecture</dt><dd>External (views for users) → conceptual (logical tables) → internal (physical storage). <strong>Logical data independence:</strong> change the conceptual schema without changing views; <strong>physical:</strong> change storage (add an index, move files) without changing the tables.</dd>
+<dt>DDL, DML, DCL, TCL</dt><dd>Define (CREATE, ALTER, DROP, TRUNCATE), manipulate (SELECT, INSERT, UPDATE, DELETE, MERGE), control access (GRANT, REVOKE), control transactions (COMMIT, ROLLBACK, SAVEPOINT).</dd>
+</dl>
+
+<h2>Keys <span class="tag must">Must</span></h2>
+<table class="compact keep">
+<thead><tr><th>Key</th><th>Definition</th><th>Example (student table)</th></tr></thead>
+<tbody>
+<tr><td>Super key</td><td>any set of columns that identifies a row</td><td>{roll_no}, {roll_no, name}, {email, phone}</td></tr>
+<tr><td>Candidate key</td><td>a minimal super key (remove any column and it stops identifying)</td><td>{roll_no}, {email}</td></tr>
+<tr><td>Primary key</td><td>the chosen candidate key; unique, not null, one per table</td><td>roll_no</td></tr>
+<tr><td>Alternate key</td><td>candidate keys not chosen</td><td>email (make it UNIQUE)</td></tr>
+<tr><td>Composite key</td><td>a key of two or more columns</td><td>(student_id, course_id) in an enrolment table</td></tr>
+<tr><td>Foreign key</td><td>column(s) referencing another table's key; enforces referential integrity</td><td>enrolment.student_id → student.roll_no</td></tr>
+<tr><td>Surrogate vs natural</td><td>an artificial id (auto-increment, UUID) vs a real-world value (PAN, email)</td><td>surrogate ids don't change when real data does</td></tr>
+</tbody>
+</table>
+<p><strong>Integrity constraints:</strong> domain (type, CHECK), entity integrity (primary key not null and unique), referential integrity (a foreign key matches an existing key or is null), plus NOT NULL, UNIQUE, DEFAULT. Foreign key actions: <code>ON DELETE CASCADE</code> (delete children), <code>SET NULL</code>, <code>RESTRICT/NO ACTION</code> (refuse).</p>
+
+<h2>ER model</h2>
+<ul>
+<li><strong>Entity</strong> (a thing: Student) and <strong>entity set</strong>; <strong>weak entity</strong>: can't be identified without its owner (an OrderLine needs its Order), shown with a double rectangle.</li>
+<li><strong>Attributes:</strong> simple vs composite (name → first, last), single vs multi-valued (phone numbers: double ellipse, becomes its own table), stored vs derived (age from date of birth: dashed ellipse), key attribute (underlined).</li>
+<li><strong>Relationships</strong> and <strong>cardinality:</strong> 1:1 (person–passport), 1:N (department–employees), M:N (students–courses, becomes a junction table). <strong>Participation:</strong> total (every loan must have a member: double line) or partial.</li>
+<li><strong>To tables:</strong> each entity → a table; 1:N → a foreign key on the N side; M:N → a junction table with both keys; a multi-valued attribute → its own table.</li>
+<li>Specialisation / generalisation (Employee → Manager, Engineer) maps to one table with a type column, a table per subclass, or a table per concrete class.</li>
+</ul>
+
+<h2>Normalisation <span class="tag must">Must</span></h2>
+<p>Normalisation removes redundancy so that data can't become inconsistent. Without it you get <strong>anomalies</strong>: an <em>update anomaly</em> (a department's name stored in 50 rows, and one update misses some), an <em>insert anomaly</em> (you can't add a new course until a student takes it), a <em>delete anomaly</em> (deleting the last student of a course loses the course's details).</p>
+<p>A <strong>functional dependency</strong> X → Y means each value of X determines exactly one value of Y (roll_no → name). <strong>Partial dependency:</strong> a non-key column depends on part of a composite key. <strong>Transitive dependency:</strong> a non-key column depends on another non-key column (emp → dept_id → dept_name).</p>
+<table class="compact keep">
+<thead><tr><th>Form</th><th>Rule</th></tr></thead>
+<tbody>
+<tr><td>1NF</td><td>every value is atomic (no lists or repeating groups in a cell); each row is unique</td></tr>
+<tr><td>2NF</td><td>1NF, and no partial dependency: every non-key column depends on the <em>whole</em> key (only matters with composite keys)</td></tr>
+<tr><td>3NF</td><td>2NF, and no transitive dependency: non-key columns depend on the key, the whole key and nothing but the key</td></tr>
+<tr><td>BCNF</td><td>for every dependency X → Y, X is a super key (stricter than 3NF, which also allows Y to be part of a key)</td></tr>
+<tr><td>4NF, 5NF</td><td>no multi-valued dependencies; no join dependencies (rarely asked)</td></tr>
+</tbody>
+</table>
+<h3>Worked example</h3>
+<p><strong>Unnormalised:</strong> one row per student with several courses in a cell.</p>
+<table class="compact keep">
+<thead><tr><th>roll</th><th>name</th><th>dept_id</th><th>dept_name</th><th>courses (code: title, teacher, grade)</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Asha</td><td>D1</td><td>CSE</td><td>C1: DBMS, Rao, A; C2: OS, Iyer, B</td></tr>
+<tr><td>2</td><td>Ravi</td><td>D1</td><td>CSE</td><td>C1: DBMS, Rao, B</td></tr>
+</tbody>
+</table>
+<p><strong>1NF:</strong> one row per (student, course), key (roll, course_code): <code>(roll, name, dept_id, dept_name, course_code, title, teacher, grade)</code>. Still redundant: Asha's name and CSE appear in every one of her rows.</p>
+<p><strong>2NF:</strong> remove partial dependencies on the composite key. name, dept_id, dept_name depend only on roll; title and teacher depend only on course_code; only grade needs both. Split into <code>student(roll, name, dept_id, dept_name)</code>, <code>course(course_code, title, teacher)</code>, <code>enrolment(roll, course_code, grade)</code>.</p>
+<p><strong>3NF:</strong> remove the transitive dependency roll → dept_id → dept_name: <code>student(roll, name, dept_id)</code> and <code>department(dept_id, dept_name)</code>.</p>
+<p><strong>BCNF:</strong> suppose a teacher teaches only one subject, but a subject has several teachers, and a table <code>teaching(roll, subject, teacher)</code> with key (roll, subject) records which teacher each student has for each subject. teacher → subject holds, but teacher is not a super key: 3NF allows it (subject is part of a key), BCNF doesn't. Split into <code>teacher_subject(teacher, subject)</code> and <code>student_teacher(roll, teacher)</code>. (BCNF decomposition can lose a dependency; that's the trade-off.)</p>
+<p><strong>Denormalisation:</strong> deliberately adding redundancy (a stored order total, a reporting table) to make reads faster, accepting the cost of keeping it in sync. Common in analytics and read-heavy systems.</p>
+
+<h2>Transactions and ACID <span class="tag must">Must</span></h2>
+<p>A <strong>transaction</strong> is a unit of work that must happen completely or not at all: transfer ₹500 = debit A + credit B.</p>
+<table class="compact keep">
+<thead><tr><th>Property</th><th>Meaning</th><th>How databases do it</th></tr></thead>
+<tbody>
+<tr><td><strong>Atomicity</strong></td><td>all or nothing</td><td>undo log: roll back partial work after an error or crash</td></tr>
+<tr><td><strong>Consistency</strong></td><td>moves the database from one valid state to another (constraints, the total money stays the same)</td><td>constraints, triggers, application rules</td></tr>
+<tr><td><strong>Isolation</strong></td><td>concurrent transactions don't see each other's partial work</td><td>locks or MVCC, isolation levels</td></tr>
+<tr><td><strong>Durability</strong></td><td>once committed, it survives a crash</td><td>write-ahead log (redo log) flushed to disk before the commit is acknowledged</td></tr>
+</tbody>
+</table>
+<p><strong>Transaction states:</strong> active → partially committed (last statement done) → committed; or → failed → aborted (rolled back). <strong>Schedules:</strong> a serial schedule runs transactions one after another; a schedule is <em>serializable</em> if its result equals some serial order. <em>Conflict serializable</em>: you can reorder non-conflicting operations to get a serial schedule (check with a precedence graph: no cycle). Two operations conflict if they're from different transactions, touch the same item, and at least one is a write.</p>
+
+<h3>Concurrency problems and isolation levels <span class="tag must">Must</span></h3>
+<dl class="terms wide">
+<dt>Lost update</dt><dd>T1 and T2 both read balance 100, both add 50, both write 150: one update is lost.</dd>
+<dt>Dirty read</dt><dd>T2 reads T1's uncommitted change; T1 then rolls back.</dd>
+<dt>Non-repeatable read</dt><dd>T1 reads a row twice and gets different values because T2 updated and committed in between.</dd>
+<dt>Phantom read</dt><dd>T1 runs the same range query twice and gets new rows because T2 inserted some.</dd>
+</dl>
+<table class="compact keep">
+<thead><tr><th>Isolation level</th><th>Dirty read</th><th>Non-repeatable</th><th>Phantom</th><th>Default in</th></tr></thead>
+<tbody>
+<tr><td>READ UNCOMMITTED</td><td>possible</td><td>possible</td><td>possible</td><td>—</td></tr>
+<tr><td>READ COMMITTED</td><td>prevented</td><td>possible</td><td>possible</td><td>Oracle, PostgreSQL, SQL Server</td></tr>
+<tr><td>REPEATABLE READ</td><td>prevented</td><td>prevented</td><td>possible (InnoDB prevents most with gap locks)</td><td>MySQL InnoDB</td></tr>
+<tr><td>SERIALIZABLE</td><td>prevented</td><td>prevented</td><td>prevented</td><td>—</td></tr>
+</tbody>
+</table>
+<p>Higher isolation means fewer anomalies but more locking or aborted transactions, so less concurrency.</p>
+<h3>Concurrency control</h3>
+<ul>
+<li><strong>Locks:</strong> shared (S, for reading; many at once) and exclusive (X, for writing; alone). Granularity: row, page, table.</li>
+<li><strong>Two-phase locking (2PL):</strong> a transaction acquires locks in a growing phase and releases them in a shrinking phase, never acquiring after releasing; this guarantees conflict serializability. <em>Strict</em> 2PL holds write locks until commit, which also prevents cascading rollbacks.</li>
+<li><strong>Deadlocks in databases:</strong> T1 locks row A and wants B, T2 locks B and wants A. Databases detect the cycle and abort one transaction (the "victim"), which the application should retry. Reduce them by touching rows in a consistent order and keeping transactions short.</li>
+<li><strong>MVCC</strong> (multi-version concurrency control, used by PostgreSQL, Oracle, MySQL InnoDB): writers create new versions of rows; readers see a consistent snapshot without taking locks, so readers don't block writers and writers don't block readers.</li>
+<li><strong>Optimistic vs pessimistic:</strong> check for conflicts at commit with a version column, or lock up front with <code>SELECT … FOR UPDATE</code> (chapter 16).</li>
+</ul>
+<h3>Recovery</h3>
+<p>With <strong>write-ahead logging</strong> every change is written to the log before the data pages. After a crash the database <strong>redoes</strong> committed transactions whose pages hadn't reached disk and <strong>undoes</strong> uncommitted ones. <strong>Checkpoints</strong> periodically flush dirty pages so recovery only replays the log after the last checkpoint. Backups plus the archived log allow point-in-time recovery.</p>
+
+<h2>Indexes <span class="tag must">Must</span></h2>
+<ul>
+<li>An index is an extra sorted structure, usually a <strong>B+ tree</strong> (chapter 4), that maps column values to row locations. A lookup goes from a full scan, O(n), to O(log n), and range queries and <code>ORDER BY</code> on the column become cheap. The cost: extra storage, and every INSERT, UPDATE and DELETE must also update the indexes.</li>
+<li><strong>Clustered</strong> index: the table's rows are stored in index order, so there's only one (InnoDB clusters on the primary key; secondary indexes then store the primary key). <strong>Non-clustered</strong>: a separate structure pointing to the rows; many per table.</li>
+<li><strong>Composite</strong> index on (a, b, c) works for filters on a, a+b, a+b+c, but not on b alone: the <strong>leftmost-prefix</strong> rule, like a phone book sorted by surname then first name.</li>
+<li><strong>Covering</strong> index: contains every column the query needs, so the table itself isn't read.</li>
+<li><strong>Unique</strong> index enforces uniqueness; <strong>hash</strong> index: O(1) equality, no ranges; <strong>bitmap</strong>: low-cardinality columns in warehouses; <strong>full-text</strong>: word search.</li>
+<li><strong>When an index is not used:</strong> a function on the column (<code>WHERE UPPER(name) = …</code>, <code>WHERE YEAR(created) = 2026</code>), a leading wildcard (<code>LIKE '%son'</code>), an implicit type conversion, low selectivity (a gender column), or a small table. Check with <code>EXPLAIN</code> (chapter 20 shows a real before/after plan).</li>
+<li><strong>Index</strong>: columns in WHERE, JOIN, ORDER BY and GROUP BY that are selective; foreign keys. <strong>Don't index</strong> every column, tiny tables, or write-heavy columns that are rarely searched.</li>
+</ul>
+
+<h2>Query processing in brief</h2>
+<p>Parse → check names and permissions → the <strong>optimiser</strong> picks a plan using statistics (which index, join order, join algorithm: nested loops for small inputs or index lookups, hash join for large unsorted inputs, merge join for sorted ones) → execute. Tuning: look at the plan, add the right index, select only needed columns, avoid N+1 query patterns from the application, paginate, keep statistics up to date.</p>
+
+<h2>SQL vs NoSQL</h2>
+<table class="compact keep">
+<thead><tr><th>Type</th><th>Examples</th><th>Data model</th><th>Good for</th></tr></thead>
+<tbody>
+<tr><td>Relational</td><td>Oracle, MySQL, PostgreSQL</td><td>tables, fixed schema, joins, ACID</td><td>transactions, complex queries, integrity (banking, orders)</td></tr>
+<tr><td>Document</td><td>MongoDB, Couchbase</td><td>JSON documents, flexible schema</td><td>catalogues, user profiles, content</td></tr>
+<tr><td>Key-value</td><td>Redis, DynamoDB</td><td>key → value</td><td>caching, sessions, counters, leaderboards</td></tr>
+<tr><td>Wide-column</td><td>Cassandra, HBase</td><td>rows with flexible columns, partitioned</td><td>huge write volumes, time series, IoT</td></tr>
+<tr><td>Graph</td><td>Neo4j</td><td>nodes and edges</td><td>social networks, recommendations, fraud rings</td></tr>
+</tbody>
+</table>
+<p>NoSQL systems usually scale out by partitioning across many machines and often trade strict consistency for availability (BASE: basically available, soft state, eventually consistent). The <strong>CAP theorem</strong>: when the network partitions, a distributed store must choose between consistency (every read sees the latest write, or gets an error) and availability (every request gets an answer, possibly stale). <strong>PACELC</strong> adds: else (no partition), choose between latency and consistency. Replication (copies for availability and read scaling) and sharding (splitting rows across machines by a key, for write scaling) are covered in chapter 25.</p>
+<div class="say"><p>"Normalisation removes redundancy so updates can't leave the data inconsistent. 1NF makes values atomic, 2NF removes dependencies on part of a composite key, 3NF removes dependencies between non-key columns, and BCNF requires every determinant to be a candidate key. I'd denormalise deliberately only for read performance, for example a reporting table."</p></div>
+</section>

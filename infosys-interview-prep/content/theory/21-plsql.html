@@ -1,0 +1,133 @@
+<section class="chapter" id="plsql">
+<h1><span class="num">21</span>PL/SQL</h1>
+<p class="lede">You taught PL/SQL, so if it's on your resume expect questions on blocks, cursors, procedures vs functions, triggers and exceptions. PL/SQL is Oracle's procedural extension of SQL. This chapter's code is Oracle syntax and was not run by the build (no Oracle database was available).</p>
+
+<h2>Block structure <span class="tag must">Must</span></h2>
+<pre class="plain">DECLARE                                   -- optional: variables, constants, cursors, types
+  v_name   employee.name%TYPE;            -- same type as the column
+  v_emp    employee%ROWTYPE;              -- a record with every column of the row
+  c_bonus  CONSTANT NUMBER := 0.10;
+  v_count  PLS_INTEGER := 0;
+BEGIN                                     -- required: the statements
+  SELECT name INTO v_name FROM employee WHERE id = 5;    -- SELECT INTO must return exactly one row
+  DBMS_OUTPUT.PUT_LINE('Name: ' || v_name);              -- SET SERVEROUTPUT ON to see it
+  IF v_name LIKE 'M%' THEN v_count := v_count + 1;
+  ELSIF v_name IS NULL THEN NULL;                        -- NULL; is a do-nothing statement
+  ELSE v_count := 0;
+  END IF;
+EXCEPTION                                 -- optional: error handlers
+  WHEN NO_DATA_FOUND THEN DBMS_OUTPUT.PUT_LINE('no such employee');
+  WHEN TOO_MANY_ROWS THEN DBMS_OUTPUT.PUT_LINE('more than one row');
+  WHEN OTHERS THEN DBMS_OUTPUT.PUT_LINE(SQLCODE || ' ' || SQLERRM); RAISE;
+END;
+/</pre>
+<p>An <strong>anonymous block</strong> runs once; <strong>named blocks</strong> (procedures, functions, packages, triggers) are stored in the database and compiled. Why PL/SQL: you send one block instead of many statements (fewer network round trips), keep data rules next to the data, and get variables, loops and error handling that plain SQL lacks.</p>
+<h3>Control structures</h3>
+<pre class="plain">FOR i IN 1..10 LOOP … END LOOP;                    -- numeric FOR (REVERSE 1..10 counts down)
+WHILE v_total &lt; 1000 LOOP … END LOOP;
+LOOP  … EXIT WHEN v_done; END LOOP;               -- basic loop with an exit condition
+CASE v_grade WHEN 'A' THEN … WHEN 'B' THEN … ELSE … END CASE;
+CONTINUE WHEN mod(i, 2) = 0;                      -- skip to the next iteration</pre>
+
+<h2>Cursors <span class="tag must">Must</span></h2>
+<p>A cursor is a pointer to the result set of a query. <strong>Implicit</strong> cursors are created for every DML statement and single-row SELECT INTO; read their attributes as <code>SQL%ROWCOUNT</code>, <code>SQL%FOUND</code>, <code>SQL%NOTFOUND</code>. <strong>Explicit</strong> cursors are declared for multi-row queries: <code>OPEN</code>, <code>FETCH</code> in a loop, <code>CLOSE</code>, with attributes <code>%ISOPEN</code>, <code>%FOUND</code>, <code>%NOTFOUND</code>, <code>%ROWCOUNT</code>.</p>
+<pre class="plain">DECLARE
+  CURSOR c_dept(p_dept NUMBER) IS                 -- a parameterised cursor
+    SELECT name, salary FROM employee WHERE dept_id = p_dept ORDER BY salary DESC;
+  r c_dept%ROWTYPE;
+BEGIN
+  OPEN c_dept(1);
+  LOOP
+    FETCH c_dept INTO r;
+    EXIT WHEN c_dept%NOTFOUND;
+    DBMS_OUTPUT.PUT_LINE(r.name || ' ' || r.salary);
+  END LOOP;
+  CLOSE c_dept;
+
+  FOR r2 IN c_dept(2) LOOP                         -- cursor FOR loop: opens, fetches and closes for you
+    DBMS_OUTPUT.PUT_LINE(r2.name);
+  END LOOP;
+END;
+/</pre>
+<p><strong>REF CURSOR</strong> (<code>SYS_REFCURSOR</code>): a cursor variable whose query is chosen at runtime, used to return result sets to Java (read with <code>CallableStatement</code> and <code>getObject</code>). <strong>Bulk processing:</strong> <code>SELECT … BULK COLLECT INTO a_collection</code> and <code>FORALL i IN … INSERT …</code> move many rows per call instead of one, much faster than row-by-row loops.</p>
+
+<h2>Procedures vs functions <span class="tag must">Must</span></h2>
+<pre class="plain">CREATE OR REPLACE PROCEDURE give_raise(p_dept IN NUMBER, p_pct IN NUMBER, p_updated OUT NUMBER) AS
+BEGIN
+  UPDATE employee SET salary = salary * (1 + p_pct / 100) WHERE dept_id = p_dept;
+  p_updated := SQL%ROWCOUNT;
+  IF p_updated = 0 THEN
+    RAISE_APPLICATION_ERROR(-20001, 'No employees in department ' || p_dept);   -- codes -20000..-20999
+  END IF;
+END give_raise;
+/
+CREATE OR REPLACE FUNCTION dept_payroll(p_dept IN NUMBER) RETURN NUMBER AS
+  v_total NUMBER;
+BEGIN
+  SELECT NVL(SUM(salary), 0) INTO v_total FROM employee WHERE dept_id = p_dept;
+  RETURN v_total;
+END;
+/
+-- calling them
+DECLARE n NUMBER; BEGIN give_raise(2, 10, n); DBMS_OUTPUT.PUT_LINE(n || ' updated'); END;
+/
+SELECT name, dept_payroll(id) FROM department;          -- a function can be used inside SQL</pre>
+<table class="compact keep">
+<thead><tr><th></th><th>Procedure</th><th>Function</th></tr></thead>
+<tbody>
+<tr><td>Returns</td><td>nothing directly; values through OUT / IN OUT parameters</td><td>exactly one value with RETURN (it must return)</td></tr>
+<tr><td>Called</td><td>as a statement: <code>EXEC p(…)</code> or inside a block</td><td>in an expression, including SELECT and WHERE</td></tr>
+<tr><td>In SQL</td><td>no</td><td>yes, if it doesn't change data (no DML, no COMMIT)</td></tr>
+<tr><td>Use for</td><td>actions: update, insert, process a batch</td><td>calculations: tax, payroll, formatting</td></tr>
+</tbody>
+</table>
+<p>Parameter modes: <strong>IN</strong> (default, read-only), <strong>OUT</strong> (written by the subprogram), <strong>IN OUT</strong> (both). From Java, call with <code>CallableStatement cs = con.prepareCall("{call give_raise(?, ?, ?)}")</code>, <code>registerOutParameter(3, Types.INTEGER)</code>.</p>
+
+<h2>Packages</h2>
+<p>A package groups related procedures, functions, types, variables and cursors. The <strong>specification</strong> is the public interface; the <strong>body</strong> holds the implementation and private helpers. Benefits: encapsulation, overloading, loading everything into memory on first use, and package variables that keep state for the session. Oracle's own <code>DBMS_OUTPUT</code>, <code>DBMS_SQL</code>, <code>UTL_FILE</code> are packages.</p>
+<pre class="plain">CREATE OR REPLACE PACKAGE payroll_pkg AS
+  FUNCTION net_salary(p_id NUMBER) RETURN NUMBER;
+  PROCEDURE run_month(p_month DATE);
+END payroll_pkg;
+/
+CREATE OR REPLACE PACKAGE BODY payroll_pkg AS
+  FUNCTION tax(p_gross NUMBER) RETURN NUMBER IS BEGIN RETURN p_gross * 0.1; END;   -- private
+  FUNCTION net_salary(p_id NUMBER) RETURN NUMBER IS
+    v NUMBER;
+  BEGIN
+    SELECT salary INTO v FROM employee WHERE id = p_id;
+    RETURN v - tax(v);
+  END;
+  PROCEDURE run_month(p_month DATE) IS BEGIN NULL; END;
+END payroll_pkg;
+/</pre>
+
+<h2>Triggers <span class="tag must">Must</span></h2>
+<p>A trigger runs automatically on an event. <strong>Timing:</strong> BEFORE (validate or change the incoming values), AFTER (audit, cascade), INSTEAD OF (on views). <strong>Level:</strong> row-level (<code>FOR EACH ROW</code>, once per affected row, with <code>:OLD</code> and <code>:NEW</code>) or statement-level (once per statement). <strong>Events:</strong> INSERT, UPDATE [OF columns], DELETE; also DDL and logon events.</p>
+<pre class="plain">CREATE OR REPLACE TRIGGER trg_emp_salary_check
+BEFORE INSERT OR UPDATE OF salary ON employee
+FOR EACH ROW
+BEGIN
+  IF :NEW.salary &lt; 0 THEN
+    RAISE_APPLICATION_ERROR(-20002, 'Salary cannot be negative');
+  END IF;
+  IF UPDATING AND :NEW.salary &gt; :OLD.salary * 1.5 THEN
+    RAISE_APPLICATION_ERROR(-20003, 'Raise above 50% needs approval');
+  END IF;
+END;
+/</pre>
+<p><strong>Mutating table error</strong> (ORA-04091): a row-level trigger can't query or modify the table that fired it. Work around it with a compound trigger or by moving the logic to a statement-level trigger or the application. Use triggers sparingly: hidden logic is hard to debug, and business rules usually belong in the service layer; audit columns and history tables are the classic good use.</p>
+
+<h2>Exceptions</h2>
+<table class="compact keep">
+<thead><tr><th>Kind</th><th>Examples</th></tr></thead>
+<tbody>
+<tr><td>Predefined (named by Oracle)</td><td><code>NO_DATA_FOUND</code>, <code>TOO_MANY_ROWS</code>, <code>ZERO_DIVIDE</code>, <code>DUP_VAL_ON_INDEX</code>, <code>VALUE_ERROR</code>, <code>INVALID_CURSOR</code>, <code>CURSOR_ALREADY_OPEN</code></td></tr>
+<tr><td>Non-predefined</td><td>name an ORA- error: <code>e_fk EXCEPTION; PRAGMA EXCEPTION_INIT(e_fk, -2292);</code></td></tr>
+<tr><td>User-defined</td><td><code>e_low_balance EXCEPTION; … RAISE e_low_balance;</code></td></tr>
+<tr><td>To the caller</td><td><code>RAISE_APPLICATION_ERROR(-20001, 'message')</code>: arrives in Java as an <code>SQLException</code> with that code and message</td></tr>
+</tbody>
+</table>
+<p>Inside a handler, <code>SQLCODE</code> and <code>SQLERRM</code> give the error number and text; <code>WHEN OTHERS</code> catches everything (log and re-raise it, don't swallow it). <strong>Dynamic SQL:</strong> <code>EXECUTE IMMEDIATE 'UPDATE ' || v_table || ' SET … WHERE id = :1' USING v_id;</code> (bind values; never concatenate user input).</p>
+<div class="say"><p>"A PL/SQL block has DECLARE, BEGIN and EXCEPTION sections. Procedures perform actions and return values through OUT parameters; functions must return one value and can be used in SQL. I use explicit cursors or cursor FOR loops for multi-row queries, BULK COLLECT and FORALL for speed, packages to group related code, and triggers mainly for auditing, with RAISE_APPLICATION_ERROR to send a clear error back to the Java side."</p></div>
+</section>

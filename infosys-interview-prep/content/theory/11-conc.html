@@ -1,0 +1,114 @@
+<section class="chapter" id="conc">
+<h1><span class="num">11</span>Multithreading and concurrency</h1>
+<p class="lede">"What is multithreading in Java?", synchronization, race conditions, thread vs process and semaphores were all asked. Concurrency output is non-deterministic, so the examples below were written so their output is always the same; each was run.</p>
+
+<h2>Process vs thread <span class="tag must">Must</span></h2>
+<p>A <strong>process</strong> is a running program with its own memory space. A <strong>thread</strong> is a path of execution inside a process; threads share the heap and static data, and each has its own stack and program counter. Threads are cheaper to create and switch than processes, and communicate through shared memory, which is fast but needs synchronisation. A JVM is one process; <code>main</code> runs in the main thread, and the GC and JIT run in their own threads.</p>
+<p><strong>Why multithreading:</strong> use several CPU cores (parallelism), keep an application responsive while waiting for I/O (concurrency), serve many requests at once (each Tomcat request runs on a pool thread). <strong>Concurrency</strong> = several tasks in progress, interleaved; <strong>parallelism</strong> = several tasks literally running at the same instant on different cores.</p>
+
+<h2>Creating threads</h2>
+<ol>
+<li>Extend <code>Thread</code> and override <code>run()</code> (uses up your single superclass).</li>
+<li>Implement <code>Runnable</code> (no result, can't throw checked exceptions) and pass it to <code>new Thread(r)</code>; usually a lambda.</li>
+<li>Implement <code>Callable&lt;V&gt;</code> (returns a value, may throw) and submit it to an <code>ExecutorService</code>, which returns a <code>Future&lt;V&gt;</code>.</li>
+<li>Use a thread pool or <code>CompletableFuture</code> rather than creating threads by hand; since Java 21, virtual threads for blocking tasks.</li>
+</ol>
+<p><code>start()</code> creates a new thread that calls <code>run()</code>; calling <code>run()</code> yourself just runs the code on the current thread. Starting the same Thread twice throws <code>IllegalThreadStateException</code>.</p>
+
+<h3>Thread life cycle</h3>
+<pre class="diagram">NEW --start()--> RUNNABLE (ready or running; the scheduler decides) --run() ends--> TERMINATED
+                   │   ↑
+                   │   └─ lock acquired / notified / timeout / sleep over
+                   ├──→ BLOCKED        waiting to enter a synchronized block
+                   ├──→ WAITING        wait(), join(), LockSupport.park() with no timeout
+                   └──→ TIMED_WAITING  sleep(ms), wait(ms), join(ms)</pre>
+<table class="compact keep">
+<thead><tr><th>Method</th><th>Does</th></tr></thead>
+<tbody>
+<tr><td><code>sleep(ms)</code></td><td>pauses the current thread; <strong>keeps</strong> any locks it holds; static</td></tr>
+<tr><td><code>join()</code></td><td>waits for another thread to finish</td></tr>
+<tr><td><code>yield()</code></td><td>a hint that the thread is willing to give up the CPU</td></tr>
+<tr><td><code>interrupt()</code></td><td>sets a flag; a blocked <code>sleep</code>/<code>wait</code>/<code>join</code> throws <code>InterruptedException</code>. The polite way to ask a thread to stop (<code>stop()</code> is deprecated and unsafe).</td></tr>
+<tr><td><code>setDaemon(true)</code></td><td>a background thread that doesn't keep the JVM alive (GC is a daemon)</td></tr>
+<tr><td><code>setPriority(1..10)</code></td><td>a hint to the OS scheduler; don't rely on it</td></tr>
+</tbody>
+</table>
+
+<h2>Race conditions and synchronization <span class="tag must">Must</span></h2>
+<p><code>count++</code> is three steps: read, add, write. Two threads can both read 5 and both write 6, losing an update: a <strong>race condition</strong>. A <strong>critical section</strong> is code that touches shared mutable state and must run one thread at a time.</p>
+<ul>
+<li><strong><code>synchronized</code></strong>: every object has a <em>monitor</em> (intrinsic lock). A synchronized instance method locks <code>this</code>; a static synchronized method locks the <code>Class</code> object; a synchronized block locks the object you name (<code>synchronized (lock) { … }</code>, best with a private final lock object). It gives <strong>mutual exclusion</strong> and <strong>visibility</strong> (changes made before releasing the lock are seen by the next thread that takes it). Monitors are <strong>reentrant</strong>: a thread holding a lock can enter another block on it.</li>
+<li><strong>Atomic classes</strong> (<code>AtomicInteger</code>, <code>AtomicLong</code>, <code>AtomicReference</code>, <code>LongAdder</code>): lock-free using CPU <strong>compare-and-swap</strong> (CAS): "set to new value only if it still equals the value I read", retried in a loop.</li>
+<li><strong><code>volatile</code></strong>: every read sees the latest write and writes aren't reordered around it. It gives visibility, <strong>not atomicity</strong>: <code>volatile int count; count++</code> is still a race. Use it for flags (<code>volatile boolean running</code>) and for the instance field in double-checked locking.</li>
+</ul>
+{{run:R20}}
+<h3>The Java Memory Model in one paragraph</h3>
+<p>Each core can cache values and the compiler and CPU can reorder instructions, so without synchronisation one thread may never see another's write. The JMM defines <strong>happens-before</strong> rules that guarantee visibility: an unlock happens-before every later lock of the same monitor; a volatile write happens-before every later read of that variable; <code>Thread.start()</code> happens-before anything in the started thread; everything in a thread happens-before another thread's successful <code>join()</code> on it; and a constructor's writes to final fields are visible once the object is shared safely.</p>
+
+<h2>Locks beyond <code>synchronized</code></h2>
+<table class="compact keep">
+<thead><tr><th></th><th>synchronized</th><th>ReentrantLock</th></tr></thead>
+<tbody>
+<tr><td>Release</td><td>automatic at block end, even on exception</td><td>manual: <code>lock(); try { … } finally { unlock(); }</code></td></tr>
+<tr><td>Try without blocking</td><td>no</td><td><code>tryLock()</code>, <code>tryLock(timeout)</code>: avoids deadlocks</td></tr>
+<tr><td>Interruptible wait</td><td>no</td><td><code>lockInterruptibly()</code></td></tr>
+<tr><td>Fairness</td><td>no</td><td><code>new ReentrantLock(true)</code>: longest waiter first</td></tr>
+<tr><td>Conditions</td><td>one wait set (<code>wait/notify</code>)</td><td>many <code>Condition</code>s (<code>await/signal</code>): "notFull", "notEmpty"</td></tr>
+</tbody>
+</table>
+<p><code>ReadWriteLock</code> allows many readers or one writer. <code>StampedLock</code> adds optimistic reads.</p>
+
+<h2>wait, notify, and thread coordination</h2>
+<p><code>wait()</code>, <code>notify()</code> and <code>notifyAll()</code> are <code>Object</code> methods and must be called while holding that object's monitor (inside <code>synchronized</code>), otherwise <code>IllegalMonitorStateException</code>. <code>wait()</code> <strong>releases the lock</strong> and sleeps until notified; <code>sleep()</code> keeps it. Always wait in a <code>while</code> loop that re-checks the condition, because of spurious wake-ups and because another thread may have changed the state first. Prefer <code>notifyAll</code> unless every waiter is interchangeable. In new code, prefer <code>BlockingQueue</code>, <code>CountDownLatch</code> or <code>Condition</code>.</p>
+{{run:R23}}
+<h3>Producer-consumer with a BlockingQueue</h3>
+<p><code>put</code> blocks while the queue is full and <code>take</code> blocks while it's empty, so the queue does all the waiting and signalling. A "poison pill" value tells the consumer to stop.</p>
+{{run:R22}}
+
+<h2>Deadlock, livelock, starvation <span class="tag must">Must</span></h2>
+<p><strong>Deadlock:</strong> thread 1 holds lock A and waits for B; thread 2 holds B and waits for A. Neither can continue. It needs all four Coffman conditions: mutual exclusion, hold and wait, no preemption, circular wait (chapter 22).</p>
+<pre class="diagram">Thread 1: synchronized (accountA) { synchronized (accountB) { transfer… } }
+Thread 2: synchronized (accountB) { synchronized (accountA) { transfer… } }     ← opposite order = deadlock risk
+Fix: always lock in a global order, e.g. the lower account id first, or use tryLock with a timeout and retry.</pre>
+<p><strong>Livelock:</strong> threads keep reacting to each other and changing state but make no progress (two people stepping aside the same way in a corridor). <strong>Starvation:</strong> a thread never gets the CPU or a lock because others always win; fair locks help. Find deadlocks with <code>jstack &lt;pid&gt;</code> or a thread dump from <code>jcmd</code>; the JVM reports "Found one Java-level deadlock".</p>
+
+<h2>Executors and thread pools <span class="tag must">Must</span></h2>
+<p>Creating a thread per task is expensive and unbounded. A <strong>thread pool</strong> reuses a fixed set of threads that take tasks from a queue.</p>
+<table class="compact keep">
+<thead><tr><th>Factory</th><th>Pool</th><th>Risk</th></tr></thead>
+<tbody>
+<tr><td><code>newFixedThreadPool(n)</code></td><td>n threads, unbounded queue</td><td>the queue can grow without limit</td></tr>
+<tr><td><code>newCachedThreadPool()</code></td><td>creates threads as needed, reuses idle ones for 60 s</td><td>unbounded threads under load</td></tr>
+<tr><td><code>newSingleThreadExecutor()</code></td><td>one thread: tasks run in order</td><td>—</td></tr>
+<tr><td><code>newScheduledThreadPool(n)</code></td><td>delayed and periodic tasks</td><td>—</td></tr>
+<tr><td><code>newWorkStealingPool()</code> / ForkJoinPool</td><td>a deque per thread; idle threads steal work; used by parallel streams</td><td>don't block in it</td></tr>
+<tr><td><code>newVirtualThreadPerTaskExecutor()</code></td><td>one virtual thread per task (Java 21)</td><td>pin on <code>synchronized</code> in older JDKs</td></tr>
+</tbody>
+</table>
+<p>In production build a <code>ThreadPoolExecutor</code> explicitly: <strong>core pool size</strong> (threads kept alive), <strong>maximum pool size</strong>, <strong>keep-alive time</strong> for extra threads, a <strong>bounded work queue</strong>, and a <strong>rejection policy</strong> for when queue and threads are full (<code>AbortPolicy</code> throws, <code>CallerRunsPolicy</code> runs the task on the caller and slows producers down, <code>DiscardPolicy</code>, <code>DiscardOldestPolicy</code>). New tasks go to core threads first, then the queue, then extra threads up to the maximum, then rejection. Always <code>shutdown()</code> a pool; <code>shutdownNow()</code> interrupts running tasks.</p>
+<p><strong>Future</strong>: <code>get()</code> blocks for the result (with a timeout overload), <code>cancel</code>, <code>isDone</code>. <strong>CompletableFuture</strong> (Java 8) composes asynchronous steps without blocking: <code>supplyAsync</code>, <code>thenApply</code> (transform), <code>thenCompose</code> (chain another async call), <code>thenCombine</code> (join two), <code>allOf</code>, <code>exceptionally</code>/<code>handle</code> (recover). Without an executor argument it runs on the common ForkJoinPool.</p>
+{{run:R21}}
+
+<h2>Synchronizers and concurrent collections</h2>
+<dl class="terms wide">
+<dt>CountDownLatch</dt><dd>threads wait until a count reaches zero (wait for 3 services to start). One-shot.</dd>
+<dt>CyclicBarrier</dt><dd>N threads wait for each other at a point, then all continue; reusable.</dd>
+<dt>Semaphore</dt><dd>N permits; <code>acquire</code> takes one (blocking when none), <code>release</code> returns one. Limits concurrent access: at most 10 calls to a slow API.</dd>
+<dt>Phaser, Exchanger</dt><dd>flexible multi-phase barrier; two threads swap objects.</dd>
+<dt>ThreadLocal</dt><dd>a separate value per thread (user context, a <code>SimpleDateFormat</code>, a DB connection per request). Always <code>remove()</code> it in pooled threads, or values leak to the next task.</dd>
+<dt>Concurrent collections</dt><dd><code>ConcurrentHashMap</code>, <code>CopyOnWriteArrayList</code>, <code>ConcurrentLinkedQueue</code> (lock-free), <code>ArrayBlockingQueue</code> / <code>LinkedBlockingQueue</code> / <code>PriorityBlockingQueue</code> / <code>DelayQueue</code> / <code>SynchronousQueue</code>, <code>ConcurrentSkipListMap</code> (sorted, concurrent).</dd>
+</dl>
+
+<h2>Virtual threads (Java 21)</h2>
+<p>Platform threads map one-to-one to OS threads, which cost about a megabyte of stack each and limit you to thousands. <strong>Virtual threads</strong> are scheduled by the JVM onto a few carrier threads; when one blocks on I/O, the JVM unmounts it and runs another, so you can have millions. They make the simple "one thread per request, blocking code" style scale without reactive programming. They don't make CPU-bound code faster, and you shouldn't pool them. Spring Boot 3.2+ turns them on with <code>spring.threads.virtual.enabled=true</code>.{{w:jep444}}</p>
+{{run:M05}}
+
+<h2>Making code thread-safe: the options, best first</h2>
+<ol>
+<li>Don't share: confine data to one thread (local variables are always thread-safe).</li>
+<li>Share only immutable objects.</li>
+<li>Use a thread-safe class: <code>ConcurrentHashMap</code>, <code>AtomicLong</code>, <code>BlockingQueue</code>.</li>
+<li>Lock: <code>synchronized</code> or a <code>Lock</code>, holding it as briefly as possible, always in the same order.</li>
+</ol>
+<div class="say"><p>"Threads in one process share the heap, so concurrent updates to shared state can race, as with count++. I make that safe by not sharing, by sharing only immutable objects, by using concurrent classes like AtomicInteger or ConcurrentHashMap, or by locking with synchronized. volatile only gives visibility, not atomicity. For running tasks I use an ExecutorService with a bounded queue instead of creating threads by hand."</p></div>
+</section>

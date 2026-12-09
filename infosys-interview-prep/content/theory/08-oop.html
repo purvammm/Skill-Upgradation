@@ -1,0 +1,128 @@
+<section class="chapter" id="oop">
+<h1><span class="num">8</span>Object-oriented programming in Java</h1>
+<p class="lede">The Pune summary of 30+ candidates called OOP "extremely important": all four pillars with examples, and then follow-ups such as <code>A obj = new B()</code>, the diamond problem, interface vs abstract class and runtime polymorphism. Each rule here comes with code that was run.</p>
+
+<h2>Class, object, and the four pillars <span class="tag must">Must</span></h2>
+<p>A <strong>class</strong> is a blueprint: fields (state) and methods (behaviour). An <strong>object</strong> is an instance of it on the heap, with its own copy of the instance fields. OOP organises a program around objects that model the domain (Account, Loan, Customer) instead of around functions, which keeps data and the rules that protect it together, and lets you swap implementations without changing callers.</p>
+<table class="compact keep">
+<thead><tr><th>Pillar</th><th>Meaning</th><th>In Java</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td><strong>Encapsulation</strong></td><td>bundle data with the methods that use it, and hide the data</td><td><code>private</code> fields, public methods that validate</td><td><code>account.withdraw(500)</code> checks the balance; nobody sets <code>balance</code> directly</td></tr>
+<tr><td><strong>Abstraction</strong></td><td>expose <em>what</em> an object does, hide <em>how</em></td><td>interfaces, abstract classes</td><td>code against <code>List</code> or JDBC's <code>Connection</code>; the implementation is hidden</td></tr>
+<tr><td><strong>Inheritance</strong></td><td>a class reuses and extends another (IS-A)</td><td><code>extends</code>, <code>implements</code></td><td><code>SavingsAccount extends Account</code></td></tr>
+<tr><td><strong>Polymorphism</strong></td><td>one interface, many forms: the same call behaves according to the object</td><td>overloading (compile time), overriding (run time)</td><td><code>Shape s = new Circle(); s.area();</code></td></tr>
+</tbody>
+</table>
+<p>Abstraction vs encapsulation, the classic follow-up: abstraction is a <em>design</em> decision about which operations to expose; encapsulation is the <em>mechanism</em> that hides the data and enforces the rules. An interface is abstraction; a private field with a validating setter is encapsulation.</p>
+
+<h2>Constructors, <code>this</code>, <code>super</code></h2>
+<ul>
+<li>A constructor has the class's name and no return type, and runs when <code>new</code> creates the object. If you write none, the compiler adds a no-argument default constructor; if you write any, it doesn't.</li>
+<li><strong>Constructor chaining:</strong> <code>this(...)</code> calls another constructor of the same class; <code>super(...)</code> calls the parent's. Either must be the first statement, so you can't have both (Java 25 relaxes this slightly: statements that don't use <code>this</code> may come before them). If you write neither, the compiler inserts <code>super()</code>, so a parent without a no-arg constructor forces the child to call <code>super(args)</code>.</li>
+<li>Constructors are not inherited and can't be overridden; they can be overloaded and can be <code>private</code> (singletons, factories, utility classes).</li>
+<li><code>this</code> = the current object (resolve field vs parameter names, pass yourself, return this for chaining). <code>super</code> = the parent part (call overridden methods, parent constructors).</li>
+</ul>
+<h3>Order of initialisation <span class="tag must">Must</span></h3>
+<p>On the first use of a class: static field initialisers and static blocks run once, parent first. On every <code>new</code>: parent instance initialisers and blocks, parent constructor body, then the child's. Static blocks never run again.</p>
+{{run:R06}}
+
+<h2><code>static</code> and <code>final</code></h2>
+<p><strong>static</strong> members belong to the class: one copy shared by all objects (counters, constants, utility methods). A static method can't use <code>this</code> or instance fields directly, and isn't polymorphic. <strong>final</strong> means "can't change": a final variable is assigned once (a final <em>reference</em> can't point elsewhere, but the object it points to can still change), a final method can't be overridden, a final class can't be extended (<code>String</code>, <code>Integer</code>). Constants: <code>public static final double GST_RATE = 0.18;</code>. A blank final field must be assigned in every constructor.</p>
+{{run:R34}}
+
+<h2>Inheritance <span class="tag must">Must</span></h2>
+<ul>
+<li><strong>Types:</strong> single (B extends A), multilevel (C extends B extends A), hierarchical (B and C extend A). Multiple inheritance of classes is not allowed (it would bring the diamond problem: which parent's field or method?). Multiple and hybrid inheritance are possible with interfaces.</li>
+<li>Every class implicitly extends <code>Object</code>.</li>
+<li>Private members are not inherited (they exist in the object but aren't accessible); constructors are not inherited.</li>
+<li>Prefer <strong>composition over inheritance</strong> when the relation is HAS-A, or when you only want to reuse code: inheritance ties the child to the parent's implementation ("fragile base class").</li>
+</ul>
+
+<h2>Polymorphism: overloading vs overriding <span class="tag must">Must</span></h2>
+<table class="compact keep">
+<thead><tr><th></th><th>Overloading</th><th>Overriding</th></tr></thead>
+<tbody>
+<tr><td>What</td><td>same name, different parameter list, in one class (or inherited)</td><td>a subclass redefines an inherited instance method with the same signature</td></tr>
+<tr><td>Chosen</td><td>at compile time, from the declared (static) types of the arguments</td><td>at run time, from the actual object (dynamic dispatch)</td></tr>
+<tr><td>Return type</td><td>may differ (but can't alone distinguish methods)</td><td>same, or a subtype (covariant return)</td></tr>
+<tr><td>Access</td><td>any</td><td>same or wider (protected → public is fine, public → private is not)</td></tr>
+<tr><td>Exceptions</td><td>any</td><td>no new or broader <em>checked</em> exceptions</td></tr>
+<tr><td>static / private / final</td><td>can be overloaded</td><td>can't be overridden (static methods are <em>hidden</em>)</td></tr>
+</tbody>
+</table>
+<p><strong>Upcasting and dynamic dispatch:</strong> with <code>Animal a = new Dog();</code> the compiler only lets you call methods declared in Animal, but the JVM runs Dog's overriding version. Fields and static methods are <em>not</em> polymorphic: they're resolved from the reference type. Downcasting needs a cast and fails with <code>ClassCastException</code> if the object isn't really that type, so check with <code>instanceof</code> first.</p>
+{{run:R07}}
+<p><strong>Overload resolution</strong> picks the most specific applicable method, in three phases: exact match or widening first, then boxing/unboxing, then varargs. So <code>pick(5)</code> prefers <code>long</code> (widening) over <code>Integer</code> (boxing). <code>null</code> matches both <code>Object</code> and <code>String</code>; String is more specific.{{w:jls}}</p>
+{{run:R08}}
+
+<h2>Abstraction: abstract classes and interfaces <span class="tag must">Must</span></h2>
+<p>An <strong>abstract class</strong> can't be instantiated; it may have constructors, state, concrete methods and abstract methods (no body) that subclasses must implement. A class with an abstract method must be declared abstract; an abstract class need not have one.</p>
+{{run:R32}}
+<p>An <strong>interface</strong> is a contract. Since Java 8 it can have <code>default</code> methods (with a body, so you can add methods without breaking implementers) and <code>static</code> methods; since Java 9, <code>private</code> helper methods. Fields are implicitly <code>public static final</code>. Kinds: normal, <strong>functional</strong> (exactly one abstract method: <code>Runnable</code>, <code>Comparator</code>; target of a lambda) and <strong>marker</strong> (no methods: <code>Serializable</code>, <code>Cloneable</code>). Diamond rules for defaults: a method from a class wins over an interface default; a more specific interface wins; if two unrelated defaults clash, the class must override and may pick one with <code>X.super.method()</code>.</p>
+{{run:R31}}
+<table class="compact keep">
+<thead><tr><th></th><th>Abstract class</th><th>Interface</th></tr></thead>
+<tbody>
+<tr><td>Instantiate</td><td>no</td><td>no</td></tr>
+<tr><td>State</td><td>any fields</td><td>only constants</td></tr>
+<tr><td>Constructor</td><td>yes (called through <code>super</code>)</td><td>no</td></tr>
+<tr><td>Methods</td><td>abstract + concrete, any access</td><td>abstract, default, static, private (9+); public by default</td></tr>
+<tr><td>Inheritance</td><td>extend one</td><td>implement many</td></tr>
+<tr><td>Relation</td><td>IS-A with shared code: <code>Account</code> → <code>Savings</code>, <code>Current</code></td><td>CAN-DO capability: <code>Comparable</code>, <code>Serializable</code>, <code>PaymentGateway</code></td></tr>
+</tbody>
+</table>
+<div class="say"><p>"I use an interface to define a capability that unrelated classes can share, and to program against an abstraction so implementations can be swapped, like Spring injecting a PaymentGateway. I use an abstract class when related classes share state and code, like an Account base with deposit logic. A class can implement many interfaces but extend only one class."</p></div>
+
+<h2>Relationships between classes</h2>
+<table class="compact keep">
+<thead><tr><th>Relation</th><th>Meaning</th><th>Lifetime</th><th>Example</th><th>UML</th></tr></thead>
+<tbody>
+<tr><td>Inheritance (IS-A)</td><td>a kind of</td><td>—</td><td>Car is a Vehicle</td><td>hollow triangle</td></tr>
+<tr><td>Association</td><td>uses / knows</td><td>independent</td><td>Teacher – Student</td><td>plain line</td></tr>
+<tr><td>Aggregation (HAS-A, weak)</td><td>whole–part, parts can exist alone</td><td>independent</td><td>Department has Employees</td><td>hollow diamond</td></tr>
+<tr><td>Composition (HAS-A, strong)</td><td>whole owns the part</td><td>part dies with the whole</td><td>House has Rooms; Order has OrderLines</td><td>filled diamond</td></tr>
+<tr><td>Dependency</td><td>uses temporarily (parameter, local)</td><td>—</td><td>a method takes a Printer</td><td>dashed arrow</td></tr>
+</tbody>
+</table>
+
+<h2>Java passes everything by value <span class="tag must">Must</span></h2>
+<p>A method gets a copy of each argument. For an object argument, the copy is a copy of the <em>reference</em>: the method can change the object's fields (both references point to it) but reassigning the parameter doesn't affect the caller's variable.</p>
+{{run:R09}}
+
+<h2>The <code>Object</code> class</h2>
+<table class="compact keep">
+<tbody>
+<tr><td><code>equals(Object)</code></td><td>identity by default; override for value equality. Must be reflexive, symmetric, transitive, consistent, and <code>x.equals(null)</code> is false.</td></tr>
+<tr><td><code>hashCode()</code></td><td><strong>Contract:</strong> equal objects must have equal hash codes (unequal objects may collide). Override both or neither.</td></tr>
+<tr><td><code>toString()</code></td><td>default <code>ClassName@hexHash</code>; override for logging.</td></tr>
+<tr><td><code>getClass()</code></td><td>the runtime class (final).</td></tr>
+<tr><td><code>clone()</code></td><td>protected; shallow field copy; needs <code>Cloneable</code>, else <code>CloneNotSupportedException</code>.</td></tr>
+<tr><td><code>wait()</code>, <code>notify()</code>, <code>notifyAll()</code></td><td>thread coordination on the object's monitor (chapter 11).</td></tr>
+<tr><td><code>finalize()</code></td><td>deprecated for removal (Java 18); don't use.</td></tr>
+</tbody>
+</table>
+<p>Breaking the equals/hashCode contract breaks hash collections: two "equal" points land in different buckets, so the set keeps both.</p>
+{{run:R10}}
+<h3>Shallow vs deep copy</h3>
+<p>A shallow copy duplicates the object but shares the objects its fields point to; a deep copy duplicates those too. <code>Object.clone()</code> and <code>array.clone()</code> are shallow. Prefer a copy constructor or a static factory over <code>Cloneable</code>.</p>
+{{run:R33}}
+
+<h3>Immutable classes</h3>
+<p>Steps: make the class <code>final</code>; make every field <code>private final</code>; set them in the constructor; no setters; copy mutable inputs in and copy mutable outputs out (lists, dates). Benefits: thread-safe without locks, safe as map keys, easy to cache and reason about. Examples: <code>String</code>, the wrappers, <code>LocalDate</code>, <code>BigDecimal</code>, records (chapter 12).</p>
+
+<h2>Nested classes, anonymous classes, lambdas</h2>
+<table class="compact keep">
+<tbody>
+<tr><td>Static nested</td><td>no link to an outer object; <code>new Outer.Nested()</code>. Builders, helper types.</td></tr>
+<tr><td>Inner (non-static)</td><td>tied to an outer object, can read its private fields; <code>outer.new Inner()</code>. Holds a hidden reference to the outer object (can leak memory).</td></tr>
+<tr><td>Local</td><td>declared inside a method.</td></tr>
+<tr><td>Anonymous</td><td>declared and instantiated in one expression; its own <code>this</code>; a separate <code>.class</code> file.</td></tr>
+<tr><td>Lambda</td><td>implements a functional interface; no new <code>this</code> (it's the enclosing object); can capture only <em>effectively final</em> locals.</td></tr>
+</tbody>
+</table>
+{{run:R29}}
+
+<h2>Enums</h2>
+<p>An enum is a class with a fixed set of instances. Constants can have fields, constructors (implicitly private), methods and even per-constant bodies; enums can implement interfaces. Built-ins: <code>values()</code>, <code>valueOf(String)</code> (throws on an unknown name), <code>ordinal()</code>, <code>name()</code>, <code>compareTo</code>. Compare with <code>==</code>. <code>EnumMap</code> and <code>EnumSet</code> are compact and fast. An enum with one constant is the simplest thread-safe singleton.</p>
+{{run:R30}}
+</section>
