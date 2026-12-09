@@ -1,0 +1,136 @@
+<section class="chapter" id="wingspan">
+<h1><span class="num">3</span>The Wingspan round</h1>
+<p class="lede">The interview problems are much easier than the 6 Dec paper: short array, string or greedy tasks inside a long story, usually in a "fill in this method" format.{{r:1y06ckg,1y69wk4}} The same problems came back across panels and dates, and two candidates solved one in minutes because they had seen it on Reddit.{{r:1y86jqk,1ycgjbl}}</p>
+
+<div class="grid2">
+<div class="card keep">
+<h3>The 25-minute routine</h3>
+<table class="compact">
+<tbody>
+<tr><td class="n"><strong>0–4</strong></td><td>Read <em>both</em> problems once. Pick the one whose sample you can work out by hand. Prefer arrays/strings over trees, and the shorter story.</td></tr>
+<tr><td class="n"><strong>4–8</strong></td><td>Work the sample on paper. Write the rule in one line ("sort by end, keep if start ≥ last end"). Write the edge cases: empty, one element, all equal, negatives, overflow.</td></tr>
+<tr><td class="n"><strong>8–18</strong></td><td>Code. If you can't see the clean idea in 3 minutes, write the brute force first, submit it, then improve. Partial passes still show up on the screen.{{r:1yc33tk}}</td></tr>
+<tr><td class="n"><strong>18–25</strong></td><td>Run the samples, add one edge case, submit. If a hidden test fails, check <code>int</code> overflow first (use <code>long</code>), then the equality in your comparison (<code>&lt;</code> vs <code>&lt;=</code>).</td></tr>
+</tbody>
+</table>
+<p class="small">One candidate took 25–30 minutes, was warned at "3 minutes left", finished 12/12 and the interview moved on normally.{{r:1yfxjpy}} The time matters less than finishing.</p>
+</div>
+<div class="card keep">
+<h3>Say this after you submit</h3>
+<ol class="small">
+  <li><strong>Pattern:</strong> "This is a greedy on sorted input" / "a single pass with a hash map".</li>
+  <li><strong>Why it is correct:</strong> one sentence, using the exchange argument from §4 if it is greedy.</li>
+  <li><strong>Cost:</strong> "O(n log n) for the sort, O(1) extra" and so on.</li>
+  <li><strong>Edge case you handled:</strong> "if every price has the same parity I return 0".</li>
+  <li><strong>What you'd improve</strong> if you used brute force: name the better approach.</li>
+</ol>
+<h3>Java traps that fail hidden tests</h3>
+<ul class="small">
+  <li>Sums and products: <code>long</code>. <code>(long) a * b</code>, not <code>(long) (a * b)</code>.</li>
+  <li><code>x % 2</code> is <code>-1</code> for negative odd <code>x</code>: test <code>x % 2 != 0</code> for odd.</li>
+  <li><code>Arrays.sort(int[])</code> has no comparator. For a custom order sort <code>Integer[]</code> or <code>int[][]</code>.</li>
+  <li><code>Integer</code> objects: compare with <code>.equals</code> (or unbox); <code>==</code> fails above 127.</li>
+  <li>Comparators: <code>Integer.compare(a, b)</code>, never <code>a - b</code> (overflow).</li>
+  <li>Strings in a loop: <code>StringBuilder</code>.</li>
+</ul>
+</div>
+</div>
+
+{{code:W00}}
+
+<h2>Problems reported from the interview Wingspan round</h2>
+<p>Each one below was posted as asked in a 2026 SP/DSE interview. The statements are reconstructed from candidates' memories, so the exact rules may differ: read the real statement carefully and check your reading against the sample. The greedy ones are printed in §4 (cards G07, G08, G15, G22, G25, G26).</p>
+
+<table class="compact keep">
+<thead><tr><th>Reported problem</th><th class="n">×</th><th>Pattern</th><th>Card</th></tr></thead>
+<tbody>
+<tr><td>Divisor / digit-sum count</td><td class="n">3</td><td>Simulation</td><td>W01</td></tr>
+<tr><td>Buy then sell, prices of different parity</td><td class="n">3</td><td>One pass, min odd and min even so far</td><td>G15</td></tr>
+<tr><td>Unique element when the rest pair up by XOR = K (Pune)</td><td class="n">2</td><td>Hashing, or XOR of everything</td><td>W02</td></tr>
+<tr><td>Unit tasks with deadlines and a forced break every k tasks</td><td class="n">2</td><td>Greedy, earliest deadline first</td><td>G07</td></tr>
+<tr><td>Cookies vs appetite, same parity</td><td class="n">1 + 1</td><td>Split by parity, two pointers</td><td>G08</td></tr>
+<tr><td>Longest increasing sequence taking from either end</td><td class="n">1</td><td>Greedy, two pointers</td><td>G22</td></tr>
+<tr><td>Shop budget, frozen items need a one-time bag</td><td class="n">1</td><td>Sort, try both cases</td><td>G25</td></tr>
+<tr><td>Three arrays, minimise the sum of (max − min)</td><td class="n">1</td><td>Sort all three, match by rank</td><td>G26</td></tr>
+<tr><td>Pairs with sum 0 and i + j odd</td><td class="n">1</td><td>Hash map by value and index parity</td><td>W03</td></tr>
+<tr><td>Count elements out of "smallest, largest, 2nd smallest, ..." order</td><td class="n">1</td><td>Sort, build the target</td><td>W04</td></tr>
+<tr><td>"HashMap, return the third highest" (Pune, vague)</td><td class="n">1</td><td>Third distinct maximum</td><td>W05</td></tr>
+<tr><td>Max even and max odd in one pass</td><td class="n">1</td><td>One pass</td><td>W06</td></tr>
+</tbody>
+</table>
+
+<div class="prob">
+<h3><span class="pid">W01</span>Divisor and digit sum <span class="tag rep">Reported ×3</span></h3>
+<div class="meta">Chennai 27 Nov, KIET 3 Dec (a variant), Hyderabad 4 Dec 2026{{r:1y86jqk,1ycgjbl,1yderem}}</div>
+<dl>
+<dt>Task</dt><dd>Walk the array left to right with a divisor <code>d</code>. If <code>x</code> is divisible by <code>d</code>, add 1 to the count and set <code>d</code> to the digit sum of <code>x</code>; otherwise keep <code>d</code>. Return the count.</dd>
+<dt>Samples</dt><dd><code>[12, 15, 9, 18], d = 3 → 3</code> (12 ✓ d=3, 15 ✓ d=6, 9 ✗, 18 ✓ d=9). <code>[10, 20, 12, 24], d = 2 → 4</code>.</dd>
+<dt>Trap</dt><dd>If a 0 can appear, its digit sum is 0 and the next <code>% d</code> divides by zero: guard it. The KIET variant checked <code>d % a[i]</code> instead; read the statement.</dd>
+</dl>
+{{code:W01}}
+</div>
+
+<div class="prob">
+<h3><span class="pid">W02</span>The element without an XOR partner <span class="tag rep">Reported ×2, Pune</span></h3>
+<div class="meta">Pune Hinjewadi, 27 Nov 2026: one candidate passed 9/12 with 3 time-outs (an O(n²) search); another failed it on 3 Nov{{r:1y6p2wo}}</div>
+<dl>
+<dt>Task</dt><dd>Every element can be paired with another element so that their XOR equals <code>K</code>, except one. Return that one.</dd>
+<dt>Idea</dt><dd>The partner of <code>v</code> is <code>v ^ K</code>. Count values; in the group {v, v^K} the side with one extra copy is the answer. The O(1)-space version: each pair XORs to <code>K</code>, so XOR of everything is the answer, XORed once more with <code>K</code> when the number of pairs is odd.</dd>
+<dt>Cost</dt><dd>O(n) time. HashMap: O(n) space; XOR version: O(1).</dd>
+<dt>Say</dt><dd>"9/12 with TLE means O(n²). The fix is a set or a map, so each lookup is O(1)."</dd>
+</dl>
+{{code:W02}}
+</div>
+
+<div class="prob">
+<h3><span class="pid">W03</span>Zero-sum pairs with an odd index sum <span class="tag rep">Reported</span></h3>
+<div class="meta">Hyderabad, 2 Dec 2026; brute force passed 12/12 there{{r:1yc33tk}}</div>
+<dl><dt>Task</dt><dd>Count pairs <code>i &lt; j</code> with <code>a[i] + a[j] == 0</code> and <code>i + j</code> odd.</dd>
+<dt>Idea</dt><dd><code>i + j</code> is odd exactly when <code>i</code> and <code>j</code> have different parity. Keep two maps of values seen so far, one for even and one for odd indices; for each <code>j</code> look up <code>-a[j]</code> in the other map.</dd></dl>
+{{code:W03}}
+</div>
+
+<div class="grid2">
+<div class="prob">
+<h3><span class="pid">W04</span>Out of zigzag order <span class="tag rep">Reported</span></h3>
+<div class="meta">29 Nov batch{{r:1ydcrz1}}</div>
+<dl><dt>Task</dt><dd>Target order: smallest, largest, 2nd smallest, 2nd largest, ... Count positions that differ. <code>{10, 20, 30} → 2</code>.</dd></dl>
+{{code:W04}}
+</div>
+<div class="prob">
+<h3><span class="pid">W05</span>Third highest <span class="tag rep">Reported, Pune</span></h3>
+<div class="meta">Pune, 27 Nov 2026 (details vague){{r:1ycq6mq}}</div>
+<dl><dt>Task</dt><dd>Closest standard task, LC 414: third distinct maximum, or the maximum if there are fewer than 3 distinct values. Ask what to return in that case.</dd></dl>
+{{code:W05}}
+</div>
+</div>
+
+<div class="prob">
+<h3><span class="pid">W06</span>Max even and max odd <span class="tag rep">Reported</span></h3>
+<div class="meta">On-campus SP L1 interview{{r:1y7j5kj}}</div>
+{{code:W06}}
+</div>
+
+<h2>Your own paper: what was reported from 6 Dec</h2>
+<p>The interviewer may ask how you solved your problem or how you would approach the ones you didn't finish. Find yours below. The sets differed between candidates in the same slot, so yours may not be listed.{{r:1yeb7ss}} Statements are reconstructed from memory.</p>
+<table class="compact">
+<thead><tr><th>Slot</th><th>Problem (as reported)</th><th>Approach to describe</th><th>Src</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Rs 5 notes and Rs 1 coins: pay exactly with coins or overpay one note and take change; minimise coins received</td><td>Greedy on <code>p % 5</code>; card <strong>G23</strong> (fits all 4 reported samples)</td><td>{{r:1ye7gp6,1yeeghe,1yetihz}}</td></tr>
+<tr><td>1</td><td>Binary strings with a running value q (0 halves q, 1 adds popcount(q) + 1); count length-N strings ending with q ≤ K</td><td>DP over (position, q). Don't cap q at K: halving brings it back down.</td><td>{{r:1yetihz,1yeeghe,1yef14h}}</td></tr>
+<tr><td>1</td><td>Count non-overlapping intervals: <code>[[1,3],[1,2],[3,4]] → 2</code></td><td>Sort by end; card <strong>G01</strong></td><td>{{r:1yeeghe}}</td></tr>
+<tr><td>1</td><td>Newspapers and generations: parent array plus a "sight" per member; minimise extra originals</td><td>Tree greedy, bottom-up: buy only when a member is out of every copy's reach</td><td>{{r:1ye6shh,1yeb7ss}}</td></tr>
+<tr><td>1</td><td>Standby customers enter from the left or right aisle; minimise seated people who must stand</td><td>Group seats, then greedy; reports disagree on the rule</td><td>{{r:1ye93mk,1ye90ze}}</td></tr>
+<tr><td>1</td><td>Take trees from the left or right end, with a penalty for switching sides</td><td>Interval DP over (l, r, last side)</td><td>{{r:1ye5tu3}}</td></tr>
+<tr><td>2</td><td>House colouring: N houses, K colours, every same-colour run has length 2..R; count colourings mod 1e9+7</td><td>1-D DP over where runs end, with prefix sums: <code>dp[i] = (K−1)·Σ dp[i−L]</code> for L in 2..R, with the first run getting K choices</td><td>{{r:1yet33y,1yf2x21,1yeu7dh}}</td></tr>
+<tr><td>2</td><td>Resonance crystals: a pulse costs 1 and adds 1; a crystal with threshold ≤ resonance activates free and adds 1; fewest pulses for K crystals</td><td>Sort, answer = max(0, max over i &lt; K of A[i] − i); card <strong>G24</strong></td><td>{{r:1yefw0t,1yet33y,1yed7mh}}</td></tr>
+<tr><td>2</td><td>Air hockey credits: each match costs both players 1 credit, the stronger wins; minimise top-ups</td><td>Sort by skill, then greedy (who must play how many matches)</td><td>{{r:1ye9f73,1yeui63,1yeq6h9}}</td></tr>
+<tr><td>2</td><td>Podium spots that fade: value V − tD, cost C, budget B, one claim per time unit</td><td>Order by decay rate, then knapsack-style DP</td><td>{{r:1yeu7dh,1yeq6h9,1yed7mh}}</td></tr>
+<tr><td>2</td><td>Two-armed robot loading tools; jobs need up to 2 tools; minimise loading cost</td><td>DP over (job, pair of loaded tools)</td><td>{{r:1yf2x21,1yeq6h9}}</td></tr>
+<tr><td>2</td><td>Travel pass: daily pay, rent and fare; a one-time pass halves fares; maximise final money</td><td>Try each purchase day with prefix and suffix sums</td><td>{{r:1yeu7dh,1yf2x21}}</td></tr>
+<tr><td>2</td><td>Singers in rows: at most W per row, a height gap of at least G between rows; maximise rows</td><td>Sort, then greedy fill</td><td>{{r:1yefw0t,1yed7mh}}</td></tr>
+<tr><td>2</td><td>Bead pieces of length A..B; a piece is balanced if every colour appears an even number of times</td><td>DP + prefix-parity bitmask hashing</td><td>{{r:1ye9f73,1yefw0t}}</td></tr>
+</tbody>
+</table>
+<p class="small">If they ask about a problem you didn't solve, say what you tried, where it broke (time, the reading of the statement, the input format), and the approach you'd use now. That is a better answer than "I didn't have time".</p>
+</section>

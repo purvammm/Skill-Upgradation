@@ -1,0 +1,121 @@
+<section class="chapter" id="lld">
+<div class="partlabel">Part F · Design</div>
+<h1><span class="num">24</span>Low-level design: SOLID, UML and design patterns</h1>
+<p class="lede">SOLID was asked 4 times, the Factory pattern twice, design patterns in general twice, and one candidate designed an ATM with the Strategy pattern and a class diagram. The pattern code below runs; its output is printed.</p>
+
+<h2>SOLID <span class="tag must">Must</span></h2>
+<div class="cols2">
+<div class="qa"><div class="q">S: Single responsibility</div><div class="a"><p>A class should have one reason to change. <em>Bad:</em> <code>Invoice</code> calculates totals, prints PDFs and saves to the database. <em>Good:</em> <code>InvoiceCalculator</code>, <code>InvoicePdfRenderer</code>, <code>InvoiceRepository</code>. Spring's controller / service / repository split follows this.</p></div></div>
+<div class="qa"><div class="q">O: Open/closed</div><div class="a"><p>Open for extension, closed for modification: add behaviour by adding classes, not by editing working ones. <em>Bad:</em> a <code>switch (paymentType)</code> you edit for every new type. <em>Good:</em> a <code>PaymentMethod</code> interface; UPI is a new class. Strategy and Decorator implement it (P03, P06).</p></div></div>
+<div class="qa"><div class="q">L: Liskov substitution</div><div class="a"><p>Code that works with a parent must work with any child without surprises. <em>Classic violation:</em> <code>Square extends Rectangle</code>, where <code>setWidth</code> also changes the height, so <code>area()</code> after <code>setWidth(5); setHeight(4)</code> is 16, not 20. Also: a <code>ReadOnlyList</code> that throws on <code>add</code>. A subclass must not strengthen preconditions or weaken guarantees.</p></div></div>
+<div class="qa"><div class="q">I: Interface segregation</div><div class="a"><p>Many small, specific interfaces instead of one fat one, so classes don't implement methods they can't support. <em>Bad:</em> <code>Machine { print(); scan(); fax(); }</code> for a basic printer. <em>Good:</em> <code>Printer</code>, <code>Scanner</code>, <code>Fax</code>.</p></div></div>
+<div class="qa"><div class="q">D: Dependency inversion</div><div class="a"><p>High-level code depends on abstractions, not on concrete low-level classes; both depend on the interface. <em>Bad:</em> <code>OrderService</code> does <code>new MySqlOrderRepository()</code>. <em>Good:</em> it takes an <code>OrderRepository</code> in its constructor and Spring injects the implementation (dependency injection is how you apply the principle).</p></div></div>
+<div class="qa"><div class="q">Related principles</div><div class="a"><p><strong>DRY</strong> (don't repeat yourself), <strong>KISS</strong> (keep it simple), <strong>YAGNI</strong> (you aren't gonna need it), <strong>composition over inheritance</strong>, <strong>program to an interface</strong>, <strong>high cohesion, low coupling</strong>, <strong>law of Demeter</strong> (talk only to your direct collaborators: avoid <code>a.getB().getC().doIt()</code>).</p></div></div>
+</div>
+
+<h2>UML class diagrams</h2>
+<pre class="diagram">┌─────────────────────┐        Notation for relationships
+│ Account             │        ──────▷   inheritance (extends)       solid line, hollow triangle
+├─────────────────────┤        - - - -▷  realization (implements)    dashed line, hollow triangle
+│ - id: long          │        ───────   association                 plain line (with multiplicity 1, 0..1, *)
+│ - balance: Money    │        ◇──────   aggregation (HAS-A, weak)   hollow diamond at the whole
+│ # owner: Customer   │        ◆──────   composition (owns, strong)  filled diamond at the whole
+├─────────────────────┤        - - - ->  dependency (uses)           dashed arrow
+│ + deposit(m): void  │
+│ + withdraw(m): void │        Visibility: + public  - private  # protected  ~ package
+│ {abstract} interest()│       abstract names in italics or {abstract}; static members underlined
+└─────────────────────┘</pre>
+<p>Other UML diagrams to name: <strong>use case</strong> (actors and what they can do), <strong>sequence</strong> (messages between objects over time; good for explaining an API flow), <strong>activity</strong> (a flowchart), <strong>state</strong> (states and transitions: an order's lifecycle), <strong>component</strong> and <strong>deployment</strong>.</p>
+
+<h2>Design patterns <span class="tag must">Must</span></h2>
+<p>A design pattern is a named, reusable solution to a common design problem (the "Gang of Four" book, 1994, catalogued 23). Three families: <strong>creational</strong> (how objects are created), <strong>structural</strong> (how objects are composed), <strong>behavioural</strong> (how objects communicate).</p>
+<table class="compact keep">
+<thead><tr><th>Pattern</th><th>Problem it solves</th><th>Where you've seen it</th></tr></thead>
+<tbody>
+<tr><td colspan="3"><strong>Creational</strong></td></tr>
+<tr><td>Singleton</td><td>exactly one instance, globally reachable</td><td><code>Runtime.getRuntime()</code>; Spring beans are singleton-scoped (one per container)</td></tr>
+<tr><td>Factory method / simple factory</td><td>create objects without the caller knowing the concrete class</td><td><code>Calendar.getInstance()</code>, <code>List.of</code>, Spring's <code>BeanFactory</code></td></tr>
+<tr><td>Abstract factory</td><td>create families of related objects</td><td>a UI toolkit per theme; JDBC drivers producing Connection/Statement</td></tr>
+<tr><td>Builder</td><td>many optional parameters; readable, immutable result</td><td><code>StringBuilder</code>, <code>HttpRequest.newBuilder()</code>, Lombok <code>@Builder</code>, <code>ResponseEntity.ok().header(…)</code></td></tr>
+<tr><td>Prototype</td><td>copy an existing object instead of building from scratch</td><td><code>clone()</code>, Spring prototype scope</td></tr>
+<tr><td colspan="3"><strong>Structural</strong></td></tr>
+<tr><td>Adapter</td><td>make an incompatible interface fit the one you expect</td><td><code>InputStreamReader</code> (bytes → chars), <code>Arrays.asList</code>, Spring MVC's <code>HandlerAdapter</code></td></tr>
+<tr><td>Decorator</td><td>add behaviour by wrapping, without subclassing</td><td><code>BufferedInputStream(new FileInputStream(…))</code>, <code>Collections.unmodifiableList</code></td></tr>
+<tr><td>Proxy</td><td>a stand-in that controls access to the real object</td><td>Spring AOP (<code>@Transactional</code>), Hibernate lazy-loading proxies, RMI stubs (R37 in chapter 9)</td></tr>
+<tr><td>Facade</td><td>one simple interface over a complex subsystem</td><td>a service method that coordinates five repositories; <code>JdbcTemplate</code></td></tr>
+<tr><td>Composite</td><td>treat a tree of objects and single objects the same way</td><td>UI component trees, file/folder structures</td></tr>
+<tr><td colspan="3"><strong>Behavioural</strong></td></tr>
+<tr><td>Strategy</td><td>swap algorithms at runtime behind one interface</td><td><code>Comparator</code>, Spring's <code>PasswordEncoder</code>, payment methods</td></tr>
+<tr><td>Observer</td><td>notify many subscribers when something happens</td><td>event listeners, Spring <code>ApplicationEvent</code>, RxJS Observables in Angular, Kafka consumers</td></tr>
+<tr><td>Template method</td><td>fix an algorithm's steps; let subclasses fill some in</td><td><code>JdbcTemplate</code>, <code>HttpServlet.service()</code> calling <code>doGet</code>, JUnit's lifecycle</td></tr>
+<tr><td>Chain of responsibility</td><td>pass a request along handlers until one deals with it</td><td>servlet filters, the Spring Security filter chain, logging levels</td></tr>
+<tr><td>Command</td><td>wrap a request as an object (queue it, undo it, log it)</td><td><code>Runnable</code> tasks in an executor, undo stacks</td></tr>
+<tr><td>State</td><td>behaviour changes with internal state, without big if-chains</td><td>an order: Created → Paid → Shipped → Delivered; the ATM</td></tr>
+<tr><td>Iterator</td><td>walk a collection without exposing its structure</td><td><code>Iterator</code>, enhanced for loop</td></tr>
+</tbody>
+</table>
+
+<h3>Singleton (three thread-safe ways)</h3>
+<p>The holder idiom is lazy and lock-free; double-checked locking needs <code>volatile</code> so no thread sees a half-built object; the enum version also survives serialization and reflection. The tested code is card J8B in the dossier:</p>
+{{code:J8B}}
+<h3>Factory</h3>
+<p>The caller asks for "a notifier for EMAIL" and gets an object behind the <code>Notifier</code> interface; adding SMS changes only the factory. In Spring you often don't write the switch: inject <code>Map&lt;String, Notifier&gt;</code> and look the bean up by name.</p>
+<pre class="plain">interface Notifier { void send(String to, String msg); }
+class EmailNotifier implements Notifier { public void send(String to, String msg) { /* SMTP */ } }
+class SmsNotifier   implements Notifier { public void send(String to, String msg) { /* SMS gateway */ } }
+
+final class NotifierFactory {
+    static Notifier of(String channel) {
+        switch (channel) {
+            case "EMAIL": return new EmailNotifier();
+            case "SMS":   return new SmsNotifier();
+            default: throw new IllegalArgumentException("Unknown channel " + channel);
+        }
+    }
+}</pre>
+<h3>Builder</h3>
+{{run:P01}}
+<h3>Adapter</h3>
+{{run:P02}}
+<h3>Decorator</h3>
+{{run:P03}}
+<h3>Observer</h3>
+{{run:P04}}
+<h3>Template method</h3>
+{{run:P05}}
+<h3>Strategy</h3>
+{{run:P06}}
+<h3>Chain of responsibility (how servlet and Spring Security filters work)</h3>
+{{run:P07}}
+
+<h2>How to answer a "design X" LLD question</h2>
+<ol>
+<li><strong>Clarify requirements</strong> for 2 minutes: the main use cases, actors, constraints ("one entry gate or several? cars only?").</li>
+<li><strong>Find the nouns</strong> → candidate classes; <strong>verbs</strong> → methods.</li>
+<li>Draw the <strong>class diagram</strong>: attributes, key methods, relationships with multiplicity.</li>
+<li>Pick <strong>patterns</strong> where they remove if-chains or coupling (Strategy for pricing, State for lifecycles, Factory for creation, Observer for notifications, Singleton for the system object).</li>
+<li>Walk through <strong>one use case end to end</strong> (a sequence of calls).</li>
+<li>Mention <strong>concurrency</strong> (two users take the last spot), <strong>extensibility</strong> (new vehicle types), and validation.</li>
+</ol>
+
+<h3>Worked: parking lot</h3>
+<pre class="diagram">ParkingLot (Singleton) ◆── Floor * ◆── Spot *            Spot: id, type {COMPACT, LARGE, BIKE, EV}, occupiedBy: Vehicle?
+    │                                                     Vehicle (abstract): plate, type  ◁── Car, Bike, Truck
+    ├── EntryGate * ── issues ──▶ Ticket (id, vehicle, spot, entryTime)
+    ├── ExitGate  * ── uses ────▶ PricingStrategy (interface) ◁── HourlyPricing, FlatWeekendPricing
+    └── SpotAssignmentStrategy (interface) ◁── NearestFirst, FloorByFloor
+Flow: entry.issueTicket(vehicle) → assignment.findSpot(type) → spot.occupy(vehicle) → Ticket
+      exit.pay(ticket) → pricing.price(ticket, now) → payment → spot.release()
+Concurrency: two gates may pick the same spot → make findSpot + occupy atomic (synchronized per floor,
+             or a DB row lock / unique constraint on the active ticket for that spot)</pre>
+
+<h3>Worked: library management (your capstone)</h3>
+<pre class="diagram">Book (isbn, title, author: Author)  1 ── *  BookCopy (copyId, status {AVAILABLE, LOANED, LOST})
+Member (id, name, email, maxLoans)  1 ── *  Loan (copy, member, issuedOn, dueOn, returnedOn, fine)
+LibraryService: issue(memberId, copyId), returnCopy(copyId), renew(loanId), search(query)
+Rules (validated in the service, inside one @Transactional method):
+  member has fewer than maxLoans active loans · no unpaid fines · copy is AVAILABLE
+  fine = days late × rate  (FinePolicy = Strategy)  · notify on overdue (Observer / scheduled job)</pre>
+<p>The ATM design in §9 of the prep dossier uses the same steps: classes ATM, Card, Account, Transaction subclasses, a <code>BankService</code> interface, a <code>DispenseStrategy</code>, and a State machine for the ATM's screens.</p>
+<div class="say"><p>"I'd use Strategy here: pricing rules change by season and vehicle type, so each rule is a class behind a PricingStrategy interface and the exit gate just calls price(ticket). Adding a weekend rule means adding a class, not editing the gate, which is the open/closed principle, and the gate depends on the interface, which is dependency inversion."</p></div>
+</section>

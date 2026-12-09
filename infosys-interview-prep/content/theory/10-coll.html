@@ -1,0 +1,119 @@
+<section class="chapter" id="coll">
+<h1><span class="num">10</span>The Collections framework</h1>
+<p class="lede">HashMap internals were asked in 6 interviews, and "the different collections available in Java" in others. This chapter covers the hierarchy, how each implementation is built, its costs, and the traps that show up in output questions.</p>
+
+<h2>The hierarchy <span class="tag must">Must</span></h2>
+<pre class="diagram">Iterable
+ └── Collection
+      ├── List   (ordered, index, duplicates)   ArrayList · LinkedList · Vector → Stack · CopyOnWriteArrayList
+      ├── Set    (no duplicates)                HashSet → LinkedHashSet · TreeSet (SortedSet/NavigableSet) · EnumSet
+      └── Queue  (ordered for processing)       PriorityQueue · Deque → ArrayDeque, LinkedList · BlockingQueue → ArrayBlockingQueue…
+Map  (key → value; NOT a Collection)           HashMap → LinkedHashMap · TreeMap (SortedMap) · Hashtable · ConcurrentHashMap
+                                               · WeakHashMap · IdentityHashMap · EnumMap
+Utility classes: Collections (sort, reverse, shuffle, unmodifiableX, synchronizedX, max, frequency)  ·  Arrays</pre>
+
+<h2>Lists</h2>
+<table class="compact keep">
+<thead><tr><th></th><th>ArrayList</th><th>LinkedList</th><th>Vector / Stack</th><th>CopyOnWriteArrayList</th></tr></thead>
+<tbody>
+<tr><td>Structure</td><td>resizable array</td><td>doubly linked nodes</td><td>resizable array, every method synchronised</td><td>array copied on every write</td></tr>
+<tr><td>get(i)</td><td>O(1)</td><td>O(n)</td><td>O(1)</td><td>O(1)</td></tr>
+<tr><td>add at end</td><td>amortised O(1)</td><td>O(1)</td><td>amortised O(1)</td><td>O(n)</td></tr>
+<tr><td>add/remove in middle</td><td>O(n) shift</td><td>O(1) at an iterator, O(n) to find</td><td>O(n)</td><td>O(n)</td></tr>
+<tr><td>Growth</td><td>capacity 10 on first add, then ×1.5</td><td>—</td><td>×2</td><td>—</td></tr>
+<tr><td>Thread-safe</td><td>no</td><td>no</td><td>yes (slow, legacy)</td><td>yes; iterators see a snapshot</td></tr>
+<tr><td>Use</td><td>almost always</td><td>as a Deque, or many inserts at iterators</td><td>don't (use ArrayDeque for a stack)</td><td>read-mostly lists of listeners</td></tr>
+</tbody>
+</table>
+<p>Traps: <code>list.remove(1)</code> removes <em>index</em> 1 on a <code>List&lt;Integer&gt;</code>; use <code>remove(Integer.valueOf(1))</code> to remove the value. <code>Arrays.asList</code> returns a fixed-size list backed by the array (set works, add throws). <code>List.of</code> (Java 9) is fully immutable and rejects null. <code>Collections.unmodifiableList</code> is a read-only <em>view</em>: changes to the original show through.</p>
+{{run:R14}}
+
+<h2>Iteration and fail-fast iterators</h2>
+<p>The enhanced for loop uses an <code>Iterator</code>. ArrayList and HashMap iterators are <strong>fail-fast</strong>: each structural change increments a <code>modCount</code>, and the iterator throws <code>ConcurrentModificationException</code> when it sees the count change behind its back. Remove safely with <code>iterator.remove()</code>, <code>removeIf</code>, or by collecting into a new list. Concurrent collections have <strong>fail-safe / weakly consistent</strong> iterators that never throw (CopyOnWriteArrayList iterates over a snapshot; ConcurrentHashMap may or may not show recent changes). <code>ListIterator</code> also goes backwards and can <code>set</code> and <code>add</code>.</p>
+{{run:R15}}
+
+<h2>Sets</h2>
+<table class="compact keep">
+<thead><tr><th></th><th>HashSet</th><th>LinkedHashSet</th><th>TreeSet</th></tr></thead>
+<tbody>
+<tr><td>Inside</td><td>a HashMap (elements are keys, a dummy value)</td><td>a LinkedHashMap</td><td>a TreeMap (red-black tree)</td></tr>
+<tr><td>Order</td><td>none</td><td>insertion order</td><td>sorted (natural or Comparator)</td></tr>
+<tr><td>add / contains / remove</td><td>O(1) average</td><td>O(1) average</td><td>O(log n)</td></tr>
+<tr><td>null</td><td>one</td><td>one</td><td>no (compareTo on null throws)</td></tr>
+<tr><td>Duplicates decided by</td><td colspan="2"><code>hashCode</code> + <code>equals</code></td><td><code>compareTo</code> / <code>compare</code> returning 0</td></tr>
+<tr><td>Extra</td><td></td><td></td><td><code>first, last, floor, ceiling, higher, lower, headSet, tailSet, subSet, pollFirst</code></td></tr>
+</tbody>
+</table>
+
+<h2>Maps <span class="tag must">Must</span></h2>
+<h3>HashMap in detail</h3>
+<ol>
+<li><strong>Structure:</strong> an array <code>Node&lt;K,V&gt;[] table</code> of buckets; each node holds hash, key, value and next. Created lazily on the first <code>put</code>. Default capacity 16, load factor 0.75, threshold 12. The capacity is always a power of two (a requested 10 becomes 16).{{w:hashmap-src}}</li>
+<li><strong>Index:</strong> <code>hash = h ^ (h &gt;&gt;&gt; 16)</code> where h is <code>key.hashCode()</code>, then <code>index = (n − 1) &amp; hash</code>, the same as <code>hash % n</code> for a power of two but faster. Mixing in the high bits matters because the mask only looks at the low bits. A null key always goes to bucket 0.</li>
+<li><strong>put:</strong> empty bucket → new node. Otherwise walk the bucket: a node with the same hash whose key is <code>==</code> or <code>equals</code> gets its value replaced (and <code>put</code> returns the old value); else append a node.</li>
+<li><strong>Treeify:</strong> when one bucket reaches 8 nodes and the table has at least 64 buckets, that bucket becomes a red-black tree (O(log n) lookups); with fewer than 64 buckets the table resizes instead. A tree turns back into a list at 6 nodes.</li>
+<li><strong>Resize:</strong> when size &gt; capacity × load factor, the table doubles. Each node either stays at index i or moves to i + oldCapacity, decided by one extra bit of its hash, so no hash is recomputed. Java 8 keeps each chain's order (Java 7 reversed it, which could create a loop under concurrent resizing).</li>
+<li><strong>get:</strong> compute the index, compare hash then equals along the bucket: O(1) average, O(log n) worst in a tree bin.</li>
+<li><strong>Not thread-safe:</strong> concurrent puts can lose updates; use ConcurrentHashMap.</li>
+</ol>
+<p><strong>Why keys should be immutable:</strong> if a key's fields change after insertion its hashCode changes, so <code>get</code> looks in a different bucket and the entry is lost. Strings and wrappers are ideal keys.</p>
+{{run:R16}}
+
+<h3>The other maps</h3>
+<table class="compact keep">
+<thead><tr><th>Map</th><th>Order</th><th>Cost</th><th>null key / values</th><th>Thread-safe</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td>HashMap</td><td>none</td><td>O(1)</td><td>one / yes</td><td>no</td><td>default choice</td></tr>
+<tr><td>LinkedHashMap</td><td>insertion, or access order</td><td>O(1)</td><td>one / yes</td><td>no</td><td>doubly linked list through the entries; access order + <code>removeEldestEntry</code> = LRU cache</td></tr>
+<tr><td>TreeMap</td><td>sorted by key</td><td>O(log n)</td><td>no / yes</td><td>no</td><td>red-black tree; <code>floorKey, ceilingEntry, headMap, tailMap, firstKey</code></td></tr>
+<tr><td>Hashtable</td><td>none</td><td>O(1)</td><td>no / no</td><td>yes, one lock for everything</td><td>legacy</td></tr>
+<tr><td>ConcurrentHashMap</td><td>none</td><td>O(1)</td><td>no / no</td><td>yes, fine-grained</td><td>Java 8: CAS to fill an empty bin, <code>synchronized</code> on the bin's first node to update; reads don't lock. Java 7 used 16 segments. Atomic <code>merge</code>, <code>compute</code>, <code>putIfAbsent</code></td></tr>
+<tr><td>WeakHashMap</td><td>none</td><td>O(1)</td><td>one / yes</td><td>no</td><td>entries vanish when the key is no longer used elsewhere</td></tr>
+<tr><td>IdentityHashMap</td><td>none</td><td>O(1)</td><td>yes</td><td>no</td><td>compares keys with <code>==</code></td></tr>
+<tr><td>EnumMap</td><td>enum order</td><td>O(1)</td><td>no / yes</td><td>no</td><td>an array indexed by ordinal</td></tr>
+</tbody>
+</table>
+<p>Why ConcurrentHashMap rejects null: in a concurrent map, <code>get(k) == null</code> must mean "absent"; with null values you couldn't tell "absent" from "mapped to null" without a second, racy call. <code>Collections.synchronizedMap(m)</code> wraps every method in one lock: correct, but slow under contention, and you must lock manually while iterating.</p>
+<p>Useful Map methods (Java 8): <code>getOrDefault</code>, <code>putIfAbsent</code>, <code>merge</code> (counting), <code>computeIfAbsent</code> (grouping: <code>map.computeIfAbsent(k, x -&gt; new ArrayList&lt;&gt;()).add(v)</code>), <code>computeIfPresent</code>, <code>replaceAll</code>, <code>forEach</code>, <code>entrySet()</code> (iterate keys and values together).</p>
+
+<h2>Queues and deques</h2>
+<table class="compact keep">
+<thead><tr><th>Operation</th><th>Throws on failure</th><th>Returns a special value</th></tr></thead>
+<tbody>
+<tr><td>insert</td><td><code>add(e)</code></td><td><code>offer(e)</code> → false</td></tr>
+<tr><td>remove head</td><td><code>remove()</code></td><td><code>poll()</code> → null</td></tr>
+<tr><td>look at head</td><td><code>element()</code></td><td><code>peek()</code> → null</td></tr>
+</tbody>
+</table>
+<p><code>ArrayDeque</code>: a circular array; the best stack (<code>push/pop/peek</code>) and queue (<code>offer/poll</code>) in Java; no nulls. <code>PriorityQueue</code>: a binary min-heap (chapter 3); <code>offer</code>/<code>poll</code> O(log n), <code>peek</code> O(1), <code>remove(Object)</code> and <code>contains</code> O(n); iteration order is heap order. <code>TreeSet</code> is the choice when you need ordered access to both ends or to remove arbitrary elements in O(log n).</p>
+{{run:R18}}
+
+<h2>Comparable vs Comparator <span class="tag must">Must</span></h2>
+<table class="compact keep">
+<thead><tr><th></th><th>Comparable&lt;T&gt;</th><th>Comparator&lt;T&gt;</th></tr></thead>
+<tbody>
+<tr><td>Package</td><td><code>java.lang</code></td><td><code>java.util</code></td></tr>
+<tr><td>Method</td><td><code>int compareTo(T other)</code></td><td><code>int compare(T a, T b)</code></td></tr>
+<tr><td>Where</td><td>inside the class: its one <em>natural</em> order</td><td>outside: as many orders as you like</td></tr>
+<tr><td>Used by</td><td><code>Collections.sort(list)</code>, TreeMap keys</td><td><code>list.sort(cmp)</code>, <code>new TreeMap&lt;&gt;(cmp)</code>, <code>stream.sorted(cmp)</code></td></tr>
+<tr><td>Builders (Java 8)</td><td>—</td><td><code>comparing, comparingInt, thenComparing, reversed, naturalOrder, reverseOrder, nullsFirst</code></td></tr>
+</tbody>
+</table>
+<p>Return negative, zero or positive. Use <code>Integer.compare(a, b)</code>, never <code>a − b</code> (it overflows for large values). Keep <code>compareTo</code> consistent with <code>equals</code>, because TreeSet treats compareTo = 0 as a duplicate. Java's object sort is stable, so sorting by a secondary key first and the primary key second also works.</p>
+{{run:R17}}
+
+<h2>Choosing a collection</h2>
+<table class="compact keep">
+<tbody>
+<tr><td>Ordered list, index access</td><td>ArrayList</td></tr>
+<tr><td>Stack or queue</td><td>ArrayDeque</td></tr>
+<tr><td>Unique elements, fast lookup</td><td>HashSet (LinkedHashSet to keep insertion order)</td></tr>
+<tr><td>Sorted, range queries, floor/ceiling</td><td>TreeSet / TreeMap</td></tr>
+<tr><td>Key → value</td><td>HashMap; LinkedHashMap for predictable order or an LRU cache</td></tr>
+<tr><td>Smallest/largest first</td><td>PriorityQueue</td></tr>
+<tr><td>Shared between threads</td><td>ConcurrentHashMap, CopyOnWriteArrayList, BlockingQueue, ConcurrentLinkedQueue</td></tr>
+<tr><td>Fixed constants</td><td><code>List.of</code>, <code>Set.of</code>, <code>Map.of</code> (immutable)</td></tr>
+</tbody>
+</table>
+<div class="say"><p>"For a list I default to ArrayList because index access is O(1) and it's cache-friendly; LinkedList only wins for many inserts at an iterator position. HashMap gives O(1) average lookups but no order; LinkedHashMap keeps insertion order; TreeMap keeps keys sorted at O(log n). For threads I use ConcurrentHashMap rather than Hashtable, because it doesn't lock the whole map."</p></div>
+</section>

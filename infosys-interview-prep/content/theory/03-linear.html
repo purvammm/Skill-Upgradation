@@ -1,0 +1,78 @@
+<section class="chapter" id="linear">
+<h1><span class="num">3</span>Linear data structures and hashing</h1>
+<p class="lede">Arrays, linked lists, stacks, queues, heaps and hash tables. Interviewers asked "how do data structures work internally, and when do you use which"; queue-from-stacks, stack-on-a-linked-list, heap insertion and HashMap internals all came up.</p>
+
+<h2>Array vs linked list <span class="tag must">Must</span></h2>
+<table class="compact keep">
+<thead><tr><th></th><th>Array / ArrayList</th><th>Linked list</th></tr></thead>
+<tbody>
+<tr><td>Memory</td><td>one contiguous block</td><td>nodes anywhere, each with a pointer (extra memory per element)</td></tr>
+<tr><td>Access by index</td><td>O(1): address = base + i × size</td><td>O(n): walk from the head</td></tr>
+<tr><td>Insert/delete at front</td><td>O(n): shift everything</td><td>O(1)</td></tr>
+<tr><td>Insert/delete in the middle</td><td>O(n) shift</td><td>O(1) once you hold the node (finding it is O(n))</td></tr>
+<tr><td>Append</td><td>amortised O(1) (ArrayList grows by 1.5×)</td><td>O(1) with a tail pointer</td></tr>
+<tr><td>Cache behaviour</td><td>excellent (neighbours are adjacent)</td><td>poor (pointer chasing)</td></tr>
+<tr><td>Size</td><td>fixed (array) or resized by copying</td><td>grows one node at a time</td></tr>
+</tbody>
+</table>
+<p><strong>Linked list types:</strong> singly (next only), doubly (next and prev: O(1) delete given the node, backward traversal; Java's <code>LinkedList</code>), circular (last points to first: round-robin scheduling, ring buffers). A <strong>dummy (sentinel) head</strong> removes special cases when the head itself may change (merge, delete).</p>
+<p>Classic linked-list questions and their trick: reverse (three pointers prev/cur/next); middle (slow and fast); cycle and its start (Floyd); k-th from the end (gap of k); merge two sorted lists (dummy head); intersection of two lists (switch heads when a pointer reaches the end); palindrome list (reverse the second half). Reverse, k-th from end and cycle start are D04/D05 in the prep dossier.</p>
+{{code:T13}}
+
+<h2>Stack <span class="tag must">Must</span></h2>
+<p><strong>LIFO</strong>: push and pop at the same end, both O(1). Implement with an array (index of the top) or a linked list (push and pop at the head). Uses: function calls (the call stack), undo, browser back, expression evaluation and conversion (infix → postfix), bracket matching, DFS, and <strong>monotonic stacks</strong> for "next greater / smaller element", stock span and largest rectangle in a histogram. In Java use <code>ArrayDeque</code> (<code>push</code>, <code>pop</code>, <code>peek</code>); <code>Stack</code> extends the synchronised <code>Vector</code> and is legacy.</p>
+{{code:T11}}
+
+<h2>Queue, deque, circular queue <span class="tag must">Must</span></h2>
+<p><strong>FIFO</strong>: enqueue at the rear, dequeue at the front, both O(1). An array-based queue that only moves the front index forward wastes the start of the array; a <strong>circular queue</strong> wraps the indices with <code>% capacity</code>. A <strong>deque</strong> (double-ended queue) allows both ends: sliding-window maximum, palindrome checks, and both a stack and a queue in one (Java <code>ArrayDeque</code>). A <strong>priority queue</strong> dequeues the smallest (or largest) first: a heap. A <strong>blocking queue</strong> makes producers wait when full and consumers wait when empty (chapter 11).</p>
+{{code:T12}}
+<div class="grid2">
+<div class="card keep">
+<h3>Queue using two stacks</h3>
+<p class="small">Push onto <em>in</em>. To dequeue, if <em>out</em> is empty, pop everything from <em>in</em> onto <em>out</em> (this reverses the order, so the oldest is on top). Each element moves at most twice: amortised O(1). Code: D01 in the dossier.</p>
+</div>
+<div class="card keep">
+<h3>Stack using queues</h3>
+<p class="small">With one queue: after enqueuing x, rotate the queue size − 1 times so x comes to the front. Push O(n), pop O(1). Asked less often; know the idea.</p>
+</div>
+</div>
+
+<h2>Heap and priority queue <span class="tag must">Must</span></h2>
+<p>A <strong>binary heap</strong> is a complete binary tree stored in an array where every parent is ≤ its children (min-heap) or ≥ (max-heap). For index i: parent (i − 1)/2, children 2i + 1 and 2i + 2. The root is the minimum: <code>peek</code> O(1).</p>
+<ul>
+<li><strong>Insert:</strong> put the new value at the end (keeps the tree complete), then <em>sift up</em>: swap with the parent while it is smaller. O(log n).</li>
+<li><strong>Remove min:</strong> move the last element to the root, then <em>sift down</em>: swap with the smaller child while it is larger. O(log n).</li>
+<li><strong>Build from n items:</strong> sift down every parent from the last one up: O(n).</li>
+<li><strong>Uses:</strong> Dijkstra and Prim, top-k elements (keep a min-heap of size k), merge k sorted lists, median of a stream (a max-heap for the lower half and a min-heap for the upper half), task scheduling, Huffman coding.</li>
+</ul>
+<p>Java's <code>PriorityQueue</code> is a min-heap; pass <code>Collections.reverseOrder()</code> or a comparator for a max-heap. Its iterator and <code>toString</code> are in heap order, not sorted. The heap code is D12 in the dossier; heap sort is in chapter 2.</p>
+<pre class="diagram">min-heap as a tree          as an array
+        1                   index: 0  1  2  3  4  5
+      /   \                 value: 1  3  2  7  4  5
+     3     2                parent of 4 (index 4) is index (4-1)/2 = 1 → 3
+    / \   /
+   7   4 5</pre>
+
+<h2>Hashing <span class="tag must">Must</span></h2>
+<dl class="terms">
+<dt>Hash table</dt><dd>An array of buckets. A <strong>hash function</strong> turns a key into an integer; the bucket is that integer modulo the table size. Insert, find and delete are O(1) on average.</dd>
+<dt>Good hash function</dt><dd>Fast, deterministic, spreads keys evenly. Equal keys must give equal hashes (Java: the equals/hashCode contract).</dd>
+<dt>Collision</dt><dd>Two keys in the same bucket. Unavoidable (pigeonhole principle).</dd>
+<dt>Separate chaining</dt><dd>Each bucket holds a list of entries. Java's HashMap does this, and turns a long chain (8+) into a red-black tree when the table has ≥ 64 buckets.</dd>
+<dt>Open addressing</dt><dd>Everything lives in the array itself; on a collision, probe another slot. <strong>Linear probing</strong> (i+1, i+2, …: cache-friendly but forms clusters), <strong>quadratic probing</strong> (i+1², i+2², …), <strong>double hashing</strong> (step = a second hash). Deletion needs "tombstones". Java's <code>IdentityHashMap</code> and Python's dict use open addressing.</dd>
+<dt>Load factor</dt><dd>entries ÷ buckets. Higher means more collisions. When it passes a threshold (0.75 in Java), allocate a bigger table (×2) and <strong>rehash</strong> every entry: O(n) once, amortised O(1) per insert.</dd>
+<dt>Worst case</dt><dd>All keys in one bucket: O(n) per operation with a list, O(log n) with Java 8's tree bins. Attackers can cause this with crafted keys (hash flooding), which is one reason for the tree bins.</dd>
+</dl>
+<p>This small map shows chaining, the index calculation and resizing exactly as Java's HashMap does them, without tree bins. It was tested against <code>java.util.HashMap</code> on 20,000 random operations.</p>
+{{code:T14}}
+<div class="say"><p>"A HashMap is an array of buckets. put computes the key's hashCode, mixes the high bits in, and picks the bucket with (n − 1) &amp; hash. If the bucket already has a node with an equal key, the value is replaced; otherwise the node is added to the chain. When size passes capacity × 0.75 the table doubles and entries are redistributed. Long chains become red-black trees, so the worst case is O(log n). That's why keys need a correct equals and hashCode and should be immutable."</p></div>
+
+<h3>Hashing in problems</h3>
+<ul>
+<li>Seen-before / duplicates: <code>HashSet</code>, O(n) instead of O(n²).</li>
+<li>Frequency counting: <code>map.merge(x, 1, Integer::sum)</code>; anagrams (count array of 26), majority element, top-k frequent.</li>
+<li>Two-sum: store value → index, look up target − x.</li>
+<li>Prefix-sum + map: subarrays with sum k (chapter 1); longest subarray with equal 0s and 1s (treat 0 as −1).</li>
+<li>Grouping: key = sorted string (group anagrams), key = (row, col) for grids.</li>
+</ul>
+</section>

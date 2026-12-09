@@ -1,0 +1,97 @@
+<section class="chapter" id="spring">
+<h1><span class="num">6</span>Spring Boot, REST and microservices</h1>
+<p class="lede">Spring Boot questions were rarer than SQL in the reports, but they appear whenever it is on the resume: dependency injection, profiles, <code>@Transactional</code>, microservices vs monolith, and once "write the API gateway code".{{r:1yd6xlp,1yc33tk,1ycgjbl,1y06ckg}} You wrote a 50-question set on this for your batches; the answers below are condensed from it.{{w:sb-qa}}</p>
+
+<h2>Spring Boot core</h2>
+<div class="cols2">
+<div class="qa star"><div class="q"><span class="qn">B01</span>Spring vs Spring Boot</div><div class="a"><p>Boot is Spring plus auto-configuration, starter dependencies, an embedded server (Tomcat) and Actuator: an app runs with <code>java -jar</code> and almost no configuration.</p></div></div>
+<div class="qa star"><div class="q"><span class="qn">B02</span><code>@SpringBootApplication</code></div><div class="a"><p>= <code>@SpringBootConfiguration</code> + <code>@EnableAutoConfiguration</code> + <code>@ComponentScan</code> of its package and sub-packages. Your "golden rule" for the batches: put classes under the main class's package, or scanning misses them and every request returns 404.</p></div></div>
+<div class="qa star"><div class="q"><span class="qn">B03</span>How auto-configuration works</div><div class="a"><p>Boot loads candidate configuration classes listed in <code>META-INF/spring/...AutoConfiguration.imports</code>; <code>@ConditionalOnClass</code>, <code>@ConditionalOnMissingBean</code> and <code>@ConditionalOnProperty</code> decide which apply. Your own bean wins over the default. See the report with <code>--debug</code> or <code>/actuator/conditions</code>.</p></div></div>
+<div class="qa star"><div class="q"><span class="qn">B04</span>IoC and dependency injection; which kind? <span class="tag must">Must</span></div><div class="a"><p>The container creates objects (beans) and wires their dependencies instead of the class doing <code>new</code>. Prefer <strong>constructor injection</strong>: fields can be final, dependencies are explicit, easy to test with mocks, and a missing bean fails at startup. Field injection with <code>@Autowired</code> hides dependencies.{{r:1yd6xlp,1yc33tk}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">B05</span>Stereotypes, <code>@Component</code> vs <code>@Bean</code></div><div class="a"><p><code>@Service</code>, <code>@Repository</code> (adds exception translation) and <code>@Controller</code> are all <code>@Component</code>s found by scanning. <code>@Bean</code> is a method in a <code>@Configuration</code> class that returns an object you build yourself, typically from a library class you can't annotate.</p></div></div>
+<div class="qa"><div class="q"><span class="qn">B06</span>Bean scopes</div><div class="a"><p>singleton (default, one per container), prototype (new each time), request, session, application, websocket. Singletons are shared between threads, so keep them stateless.</p></div></div>
+<div class="qa"><div class="q"><span class="qn">B07</span>Two beans of one interface</div><div class="a"><p><code>NoUniqueBeanDefinitionException</code>. Fix with <code>@Primary</code>, <code>@Qualifier("name")</code> (wins over primary), or inject a <code>List</code>/<code>Map</code> of all of them.</p></div></div>
+<div class="qa star"><div class="q"><span class="qn">B08</span>Profiles and external config <span class="tag must">Must</span></div><div class="a"><p><code>application-dev.yml</code>, <code>application-prod.yml</code>, activated with <code>spring.profiles.active</code>; <code>@Profile("dev")</code> on beans. Precedence, high to low: command-line args, system properties, environment variables, profile files, <code>application.yml</code>. <code>@ConfigurationProperties</code> binds a typed group; <code>@Value</code> one value.{{r:1yd6xlp}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">B09</span>Actuator</div><div class="a"><p>Production endpoints: <code>/actuator/health</code>, <code>info</code>, <code>metrics</code>, <code>prometheus</code>, <code>loggers</code>. Only <code>health</code> is exposed over HTTP by default; secure the rest.</p></div></div>
+<div class="qa"><div class="q"><span class="qn">B10</span>Bean lifecycle</div><div class="a"><p>Instantiate → inject → Aware callbacks → BeanPostProcessor before → <code>@PostConstruct</code> → BeanPostProcessor after (AOP proxies are made here) → in use → <code>@PreDestroy</code>.</p></div></div>
+</div>
+
+<h2>REST and Spring MVC</h2>
+<div class="cols2">
+<div class="qa star"><div class="q"><span class="qn">B11</span>POST vs PUT vs PATCH; idempotency <span class="tag must">Must</span></div><div class="a"><p>POST creates (server picks the id), 201 + <code>Location</code>; not idempotent. PUT replaces the whole resource at a known URI; idempotent. PATCH changes some fields; not guaranteed idempotent. GET, PUT and DELETE are idempotent: repeating them leaves the same state, which matters because clients retry. A GET body is allowed by HTTP but has no defined meaning, so don't use one.{{r:1y24hy3,1yc1j5v,1y7lkpr}}</p></div></div>
+<div class="qa star"><div class="q"><span class="qn">B12</span>Status codes, 401 vs 403 <span class="tag must">Must</span></div><div class="a"><p>200 OK, 201 Created, 204 No Content; 400 Bad Request (validation), <strong>401</strong> Unauthorized = not authenticated (no or bad token), <strong>403</strong> Forbidden = authenticated but not allowed, 404, 409 Conflict; 500, 502, 503.{{r:1yd6xlp}}</p></div></div>
+<div class="qa star"><div class="q"><span class="qn">B13</span><code>@Controller</code> vs <code>@RestController</code>; <code>@PathVariable</code> / <code>@RequestParam</code> / <code>@RequestBody</code></div><div class="a"><p><code>@RestController</code> = <code>@Controller</code> + <code>@ResponseBody</code>: return values become JSON via Jackson. Path variable = identity (<code>/students/7</code>), request param = filter or page (<code>?page=2</code>), request body = JSON payload.</p></div></div>
+<div class="qa"><div class="q"><span class="qn">B14</span>Request flow</div><div class="a"><p>Tomcat → filters (security) → <code>DispatcherServlet</code> (itself a servlet) → HandlerMapping → interceptors → HandlerAdapter resolves arguments → controller → service → repository → message converter writes JSON → response. Exceptions go to <code>@RestControllerAdvice</code>.</p></div></div>
+<div class="qa star"><div class="q"><span class="qn">B15</span>Global exception handling and validation</div><div class="a"><p><code>@RestControllerAdvice</code> with <code>@ExceptionHandler(StudentNotFoundException.class)</code> returning <code>ProblemDetail</code> (RFC 9457, Boot 3+) with 404. Validation: <code>spring-boot-starter-validation</code>, <code>@NotBlank</code>/<code>@Email</code>/<code>@Size</code> on the DTO, <code>@Valid @RequestBody</code>; failures throw <code>MethodArgumentNotValidException</code> → 400.{{w:rfc9457}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">B16</span>Why DTOs, not entities?</div><div class="a"><p>The API stays stable when the table changes, you don't leak fields (passwords), and you avoid lazy-loading errors and infinite JSON recursion on two-way relations.</p></div></div>
+<div class="qa"><div class="q"><span class="qn">B17</span>What is an API, and what do you consider when building one?</div><div class="a"><p>A contract for how programs talk. Consider: resource naming and HTTP methods, status codes, validation, error format, auth, pagination, versioning, idempotency, rate limiting, documentation (OpenAPI/Swagger, which you used for your batches), logging.{{r:1y86jqk}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">B18</span>What is a Servlet? <span class="tag must">Must</span></div><div class="a"><p>A Java class that handles HTTP requests inside a container like Tomcat. Lifecycle: <code>init()</code> once, <code>service()</code> per request (dispatching to <code>doGet</code>/<code>doPost</code>), <code>destroy()</code> once. One instance serves many threads, so no request data in fields. You taught two Servlet sessions and an MVC mini-project.{{r:1yasm8o}}</p></div></div>
+</div>
+
+<h2>Data access and transactions</h2>
+<div class="cols2">
+<div class="qa star"><div class="q"><span class="qn">B19</span>JPA vs Hibernate vs Spring Data JPA</div><div class="a"><p>JPA is the specification, Hibernate an implementation, Spring Data JPA writes repositories for you: <code>JpaRepository&lt;Student, Long&gt;</code> gives CRUD, paging and derived queries like <code>findByEmailAndActiveTrue</code>; <code>@Query</code> for JPQL or native SQL.</p></div></div>
+<div class="qa star"><div class="q"><span class="qn">B20</span>How <code>@Transactional</code> works, and when it doesn't <span class="tag must">Must</span></div><div class="a"><p>Spring wraps the bean in a proxy that begins a transaction, calls your method, and commits, or rolls back on a <em>runtime</em> exception. Put it on the service layer. Default propagation REQUIRED (join or start); REQUIRES_NEW suspends and starts a new one. It silently doesn't apply when: you call the method from the same class (self-invocation skips the proxy), the method is private or final, a <em>checked</em> exception is thrown (add <code>rollbackFor</code>), you catch and swallow the exception, or the work runs on another thread.{{r:1yd6xlp}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">B21</span>N+1 queries</div><div class="a"><p>Loading 50 authors and then their books lazily runs 1 + 50 queries. Fix with <code>JOIN FETCH</code>, <code>@EntityGraph</code>, batch fetching, or a DTO projection. Your capstone Day 3 covers exactly this.</p></div></div>
+<div class="qa"><div class="q"><span class="qn">B22</span>Spring Security in one breath; JWT <span class="tag must">Must</span></div><div class="a"><p>A chain of servlet filters. Authentication: <code>AuthenticationManager</code> → provider → <code>UserDetailsService</code> + <code>PasswordEncoder</code> (BCrypt). Authorisation: URL rules in a <code>SecurityFilterChain</code> bean and <code>@PreAuthorize</code>. JWT = header.payload.signature, base64url, <em>signed not encrypted</em>, so no secrets in it; stateless; hard to revoke before expiry, so keep access tokens short and use refresh tokens.{{r:1yd6xlp,1y86jqk,1ybwx06}}</p></div></div>
+</div>
+
+<div class="card keep">
+<h3>"How does a token reach the backend?" (asked in Hyderabad; the candidate's answer missed the point){{r:1yasm8o}}</h3>
+<ol class="small">
+<li>Login: the client POSTs credentials over HTTPS to <code>/auth/login</code>. The server checks the BCrypt hash, then signs a JWT (subject, roles, expiry) with its secret or private key.</li>
+<li>The client keeps it: in memory or an <strong>HttpOnly, Secure, SameSite</strong> cookie (JavaScript can't read it, so XSS can't steal it). <code>localStorage</code> is readable by any script on the page.</li>
+<li>Each request carries it: the header <code>Authorization: Bearer &lt;jwt&gt;</code>, or the browser sends the cookie automatically.</li>
+<li>On the server, a filter runs <em>before</em> the controller (a <code>OncePerRequestFilter</code>, or Spring's OAuth2 resource-server filter). It checks the signature and expiry, builds an <code>Authentication</code> and puts it in the <code>SecurityContext</code>. Invalid → 401.</li>
+<li>Authorisation rules then allow or deny the URL or method (403). In microservices the gateway can validate the token once and forward it, and each service still validates it (zero trust).</li>
+</ol>
+</div>
+
+<h2>Microservices and Spring Cloud</h2>
+<div class="cols2">
+<div class="qa star"><div class="q"><span class="qn">B23</span>Monolith vs microservices <span class="tag must">Must</span></div><div class="a"><p>A monolith is one deployable unit with one database: simple to build, test and deploy, but it scales and fails as a whole. Microservices are small services, each owning one business capability and its own data, deployed and scaled independently. The price is network failures, distributed data, tracing, and operations work. Start modular; split when teams or scaling demand it.{{r:1ycgjbl}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">B24</span>Eureka, load balancing, gateway</div><div class="a"><p>Eureka server (port 8761) is the registry; services register and send heartbeats every 30 s and are evicted after about 90 s without one. Spring Cloud LoadBalancer picks an instance round-robin for <code>lb://STUDENT-MS</code>. The API Gateway is the single entry point: routing, auth, CORS, rate limiting. Your Session 4 lab ran 4 apps at once to show this.</p></div></div>
+<div class="qa"><div class="q"><span class="qn">B25</span>Circuit breaker and other resilience patterns</div><div class="a"><p>CLOSED (calls pass) → OPEN after too many failures (fail fast, return a fallback) → HALF_OPEN after a wait (a few trial calls decide). Resilience4j. Also: timeouts, retry with backoff and jitter, bulkhead, rate limiter.</p></div></div>
+<div class="qa"><div class="q"><span class="qn">B26</span>Transactions across services: Saga</div><div class="a"><p>No 2-phase commit. A saga is a chain of local transactions, each with a compensating action (cancel the order if payment fails), coordinated by events (choreography) or a central orchestrator. Pair with the transactional outbox so the database write and the event can't diverge.</p></div></div>
+<div class="qa"><div class="q"><span class="qn">B27</span>Kafka basics</div><div class="a"><p>A distributed log. Topic → partitions (ordered, the unit of parallelism; messages with the same key go to the same partition) → each message has an offset. Consumers in one group share the partitions, one consumer per partition; the group commits offsets so it can resume. Why Kafka: decoupling, buffering bursts, replay. Number of partitions: at least the number of consumers you want running in parallel.{{r:1ycgjbl,1yc33tk}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">B28</span>Docker basics</div><div class="a"><p>An image is a read-only template built from a Dockerfile (<code>FROM eclipse-temurin:17-jre</code>, <code>COPY app.jar</code>, <code>ENTRYPOINT ["java","-jar","/app.jar"]</code>); a container is a running instance with its own filesystem and network but the host's kernel. Lighter than a VM. <code>docker build</code>, <code>run -p 8080:8080</code>, <code>ps</code>, <code>logs</code>; Compose for several services.{{r:1ycgjbl,1ybwx06,1yfxjpy}}</p></div></div>
+</div>
+
+<h3>"Write the API gateway code" (Pune){{r:1y06ckg}}</h3>
+<p class="small">Spring Cloud Gateway with Eureka. In Spring Cloud 2025.0 the properties moved under <code>spring.cloud.gateway.server.webflux</code>; older versions use <code>spring.cloud.gateway.routes</code>. Your v2 Session 4 notes cover this rename.</p>
+<div class="grid2">
+<pre class="plain"># application.yml of the gateway (port 8080)
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: student-service
+              uri: lb://STUDENT-MS      # lb = load-balanced via Eureka
+              predicates:
+                - Path=/students/**
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka</pre>
+<pre class="plain">// The same route in Java
+@Bean
+RouteLocator routes(RouteLocatorBuilder b) {
+    return b.routes()
+        .route("student-service", r -> r
+            .path("/students/**")
+            .uri("lb://STUDENT-MS"))
+        .build();
+}
+// Dependencies: spring-cloud-starter-gateway-server-webflux
+// (older: spring-cloud-starter-gateway) and
+// spring-cloud-starter-netflix-eureka-client.
+// CORS for an Angular front end: configure
+// globalcors on the gateway once, not in every service.</pre>
+</div>
+
+<div class="qa"><div class="q"><span class="qn">B29</span>CAP theorem (4 reports){{r:1y7k1t6,1ycgph0,1ybwx06}}</div><div class="a"><p>When the network partitions, a distributed store must choose Consistency (every read sees the latest write, or an error) or Availability (every request gets an answer, maybe stale). Partition tolerance is not optional across machines. CP: HBase, ZooKeeper, a single-leader SQL setup with synchronous replicas; AP: Cassandra, DynamoDB in its default mode. A payment ledger wants C; a product catalogue or likes counter can live with A.</p></div></div>
+</section>

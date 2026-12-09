@@ -1,0 +1,138 @@
+<section class="chapter" id="cn">
+<h1><span class="num">23</span>Computer networks</h1>
+<p class="lede">Reported CN questions: the OSI model, TCP vs UDP, HTTPS, NAT, ACLs, firewalls, IP addresses and DNS, subnets, and DDoS. One candidate who couldn't answer two CN questions said so in his post, and CN wasn't even on his resume. The subnet table below was computed with Python's <code>ipaddress</code> module.</p>
+
+<h2>Basics</h2>
+<dl class="terms wide">
+<dt>Network types</dt><dd>PAN (Bluetooth), LAN (an office), MAN (a city), WAN (across countries; the internet is a network of networks).</dd>
+<dt>Topologies</dt><dd>bus, star (everything to a central switch: the common LAN today), ring, mesh (many redundant links), tree, hybrid.</dd>
+<dt>Bandwidth vs latency vs throughput</dt><dd>how much can flow per second; how long one bit takes end to end; how much actually flows.</dd>
+<dt>Simplex / half / full duplex</dt><dd>one way only; both ways in turns (walkie-talkie); both ways at once (phone).</dd>
+<dt>Circuit vs packet switching</dt><dd>a reserved path for the whole call (old telephone) vs data split into packets routed independently (the internet).</dd>
+</dl>
+
+<h2>OSI and TCP/IP models <span class="tag must">Must</span></h2>
+<table class="compact keep">
+<thead><tr><th>#</th><th>OSI layer</th><th>Job</th><th>Data unit</th><th>Protocols</th><th>Devices</th><th>TCP/IP</th></tr></thead>
+<tbody>
+<tr><td>7</td><td>Application</td><td>services for applications</td><td rowspan="3">data</td><td>HTTP, HTTPS, FTP, SMTP, DNS, SSH, DHCP</td><td rowspan="3">gateway, proxy</td><td rowspan="3">Application</td></tr>
+<tr><td>6</td><td>Presentation</td><td>format, encoding, encryption, compression</td><td>TLS/SSL, JPEG, ASCII/UTF-8</td></tr>
+<tr><td>5</td><td>Session</td><td>open, manage and close sessions; checkpoints</td><td>RPC, NetBIOS, sockets setup</td></tr>
+<tr><td>4</td><td>Transport</td><td>process to process: ports, segmentation, reliability, flow control</td><td>segment (TCP) / datagram (UDP)</td><td>TCP, UDP</td><td>—</td><td>Transport</td></tr>
+<tr><td>3</td><td>Network</td><td>host to host across networks: logical addressing, routing</td><td>packet</td><td>IP, ICMP, routing protocols</td><td>router, L3 switch</td><td>Internet</td></tr>
+<tr><td>2</td><td>Data link</td><td>node to node on one link: framing, MAC addresses, error detection</td><td>frame</td><td>Ethernet, Wi-Fi (802.11), ARP, PPP</td><td>switch, bridge, NIC</td><td rowspan="2">Network access</td></tr>
+<tr><td>1</td><td>Physical</td><td>bits as signals on a medium</td><td>bits</td><td>cables, fibre, radio</td><td>hub, repeater, modem</td></tr>
+</tbody>
+</table>
+<p>Mnemonic, top down: <em>All People Seem To Need Data Processing</em>. <strong>Encapsulation:</strong> going down, each layer adds its header (HTTP data → TCP segment → IP packet → Ethernet frame → bits); the receiver strips them going up. OSI is a teaching reference model; the internet runs on the 4-layer TCP/IP model.</p>
+<table class="compact keep">
+<thead><tr><th>Device</th><th>Layer</th><th>Does</th></tr></thead>
+<tbody>
+<tr><td>Hub</td><td>1</td><td>repeats every signal to every port (one collision domain)</td></tr>
+<tr><td>Switch</td><td>2</td><td>learns MAC addresses and forwards frames only to the right port</td></tr>
+<tr><td>Router</td><td>3</td><td>forwards packets between networks using IP addresses and routing tables</td></tr>
+<tr><td>Gateway</td><td>up to 7</td><td>connects networks with different protocols; your home router is the "default gateway"</td></tr>
+<tr><td>Modem</td><td>1</td><td>converts digital data to the line's signal (DSL, cable, fibre ONT)</td></tr>
+</tbody>
+</table>
+
+<h2>TCP vs UDP <span class="tag must">Must</span></h2>
+<table class="compact keep">
+<thead><tr><th></th><th>TCP</th><th>UDP</th></tr></thead>
+<tbody>
+<tr><td>Connection</td><td>connection-oriented (3-way handshake)</td><td>connectionless</td></tr>
+<tr><td>Reliability</td><td>acknowledgements, retransmission, checksums</td><td>checksum only; may lose, duplicate or reorder</td></tr>
+<tr><td>Order</td><td>bytes arrive in order (sequence numbers)</td><td>no ordering</td></tr>
+<tr><td>Flow / congestion control</td><td>yes</td><td>no</td></tr>
+<tr><td>Header</td><td>20–60 bytes</td><td>8 bytes</td></tr>
+<tr><td>Speed</td><td>slower to start, more overhead</td><td>fast, low latency</td></tr>
+<tr><td>Used by</td><td>HTTP/1.1, HTTP/2, HTTPS, SSH, SMTP, FTP, database connections</td><td>DNS lookups, DHCP, video calls, live streaming, online games, VoIP, QUIC (HTTP/3)</td></tr>
+</tbody>
+</table>
+<pre class="diagram">3-way handshake                          Connection close (4-way)
+client ── SYN (seq=x) ──────────▶ server   A ── FIN ──▶ B
+client ◀── SYN-ACK (seq=y, ack=x+1) ──     A ◀── ACK ── B      (B may still send)
+client ── ACK (ack=y+1) ────────▶ server   A ◀── FIN ── B
+                 data flows                 A ── ACK ──▶ B      A waits in TIME_WAIT, then closes</pre>
+<ul>
+<li><strong>Flow control</strong> protects the receiver: it advertises a window (how many bytes it can buffer) and the sender never has more unacknowledged bytes than that (sliding window).</li>
+<li><strong>Congestion control</strong> protects the network: <strong>slow start</strong> doubles the congestion window each round trip until a threshold, then <strong>congestion avoidance</strong> grows it by one segment per round trip; packet loss halves it (or resets it). Algorithms: Reno, CUBIC (Linux default), BBR.</li>
+<li><strong>Ports:</strong> 16-bit numbers that identify the application: 0–1023 well-known, 1024–49151 registered, above that ephemeral (the client's random source port). A connection is identified by (source IP, source port, destination IP, destination port, protocol).</li>
+</ul>
+
+<h2>IP addressing and subnetting <span class="tag must">Must</span></h2>
+<p>An IPv4 address is 32 bits written as four octets (<code>192.168.10.77</code>). The <strong>subnet mask</strong> or <strong>CIDR prefix</strong> says how many leading bits are the network part: <code>/24</code> = <code>255.255.255.0</code>. In each subnet the first address is the <strong>network address</strong> and the last the <strong>broadcast address</strong>, so usable hosts = 2<sup>(32 − prefix)</sup> − 2.</p>
+<table class="compact keep">
+<thead><tr><th>Old class</th><th>First octet</th><th>Default mask</th><th>Private range</th></tr></thead>
+<tbody>
+<tr><td>A</td><td>1–126</td><td>/8</td><td>10.0.0.0/8</td></tr>
+<tr><td>B</td><td>128–191</td><td>/16</td><td>172.16.0.0/12 (172.16–172.31)</td></tr>
+<tr><td>C</td><td>192–223</td><td>/24</td><td>192.168.0.0/16</td></tr>
+<tr><td>D / E</td><td>224–239 / 240–255</td><td>—</td><td>multicast / reserved</td></tr>
+</tbody>
+</table>
+<p>127.0.0.0/8 is loopback (<code>localhost</code> = 127.0.0.1); 169.254.0.0/16 is link-local (no DHCP answer). Classful addressing was replaced by CIDR in 1993, which allows any prefix length.</p>
+<p><strong>Worked:</strong> split 192.168.10.0/24 into four /26 subnets (2 extra network bits → 4 subnets of 64 addresses).</p>
+{{calc:subnet}}
+<p><strong>IPv6:</strong> 128-bit addresses in hex groups (<code>2001:db8::1</code>, where <code>::</code> compresses zeros), about 3.4 × 10³⁸ addresses so no NAT needed, built-in autoconfiguration (SLAAC), a simpler header, IPsec support. <code>::1</code> is loopback.</p>
+
+<h2>Protocols that glue it together</h2>
+<dl class="terms wide">
+<dt>ARP</dt><dd>Finds the MAC address for an IP on the local network: broadcast "who has 192.168.1.1?", the owner replies, the answer is cached.</dd>
+<dt>DHCP</dt><dd>Gives a device its IP address, mask, gateway and DNS server automatically: <strong>DORA</strong> = Discover (broadcast), Offer, Request, Acknowledge. Addresses are leased for a time. UDP ports 67/68.</dd>
+<dt>NAT</dt><dd>Network Address Translation lets many private addresses share one public IP: the router rewrites the source IP and port of outgoing packets and keeps a table to send replies back. It saves IPv4 addresses and hides internal hosts, but breaks direct incoming connections (port forwarding is needed).</dd>
+<dt>ICMP</dt><dd>Control and error messages: <code>ping</code> (echo request/reply), <code>traceroute</code> (packets with increasing TTL so each router on the path replies "time exceeded"), "destination unreachable".</dd>
+<dt>Routing</dt><dd>Static routes (configured by hand) or dynamic: RIP (distance vector, hop count, max 15), OSPF (link state, Dijkstra inside an organisation), BGP (between organisations: the internet's routing). A router forwards by longest-prefix match.</dd>
+</dl>
+
+<h2>DNS <span class="tag must">Must</span></h2>
+<p>The Domain Name System translates names (<code>www.infosys.com</code>) to IP addresses. It's a distributed hierarchy: <strong>root servers</strong> → <strong>TLD servers</strong> (<code>.com</code>, <code>.in</code>) → the domain's <strong>authoritative</strong> servers.</p>
+<ol>
+<li>The browser checks its cache, then the OS cache and the <code>hosts</code> file.</li>
+<li>The OS asks the configured <strong>recursive resolver</strong> (your ISP's, or 8.8.8.8 / 1.1.1.1).</li>
+<li>On a cache miss, the resolver asks a root server ("ask the .com servers"), then a .com TLD server ("ask infosys.com's name servers"), then the authoritative server, which answers with the IP.</li>
+<li>Every answer is cached for its <strong>TTL</strong>.</li>
+</ol>
+<p>Records: <strong>A</strong> (name → IPv4), <strong>AAAA</strong> (→ IPv6), <strong>CNAME</strong> (alias to another name), <strong>MX</strong> (mail servers), <strong>NS</strong> (name servers of a zone), <strong>TXT</strong> (verification, SPF), <strong>PTR</strong> (reverse lookup), <strong>SOA</strong>. DNS uses UDP port 53 (TCP for large answers and zone transfers).</p>
+
+<h2>HTTP versions and HTTPS <span class="tag must">Must</span></h2>
+<table class="compact keep">
+<thead><tr><th>Version</th><th>Key change</th></tr></thead>
+<tbody>
+<tr><td>HTTP/1.0</td><td>a new TCP connection per request</td></tr>
+<tr><td>HTTP/1.1 (1997)</td><td>persistent connections (keep-alive), the Host header (many sites on one IP), chunked transfer; head-of-line blocking: one slow response delays the next on that connection</td></tr>
+<tr><td>HTTP/2 (2015)</td><td>binary framing, many requests multiplexed over one connection, header compression (HPACK), server push (now dropped by browsers)</td></tr>
+<tr><td>HTTP/3 (2022)</td><td>runs over QUIC on UDP: faster setup (0-RTT/1-RTT), no TCP head-of-line blocking, connections survive network changes (Wi-Fi to mobile)</td></tr>
+</tbody>
+</table>
+<p><strong>HTTPS = HTTP over TLS.</strong> It gives <strong>confidentiality</strong> (encryption), <strong>integrity</strong> (tampering is detected) and <strong>authentication</strong> (you're really talking to the domain). TLS 1.3 handshake, simplified: the client sends a hello with supported ciphers and a key share; the server answers with its key share, its <strong>certificate</strong> (its public key signed by a certificate authority the browser trusts) and a signature proving it holds the private key; both sides derive the same session keys (Diffie-Hellman); everything after that uses fast <strong>symmetric</strong> encryption (AES-GCM, ChaCha20). Asymmetric crypto is used only to authenticate and agree on keys, because it's slow. Port 443.</p>
+
+<h2>What happens when you type a URL and press Enter <span class="tag must">Must</span></h2>
+<ol>
+<li>The browser parses the URL (scheme, host, port, path) and checks its caches and HSTS list (forces HTTPS).</li>
+<li><strong>DNS</strong> resolves the host to an IP (above).</li>
+<li><strong>TCP</strong> 3-way handshake to the IP on port 443 (or QUIC over UDP for HTTP/3).</li>
+<li><strong>TLS</strong> handshake: certificate check and key agreement.</li>
+<li>The browser sends the <strong>HTTP request</strong> (GET /, headers, cookies).</li>
+<li>On the way: routers forward packets hop by hop; ARP finds the next hop's MAC on each local link; NAT rewrites addresses at the home router.</li>
+<li>Server side: a CDN or load balancer, then a web server or API gateway, the application (Spring Boot), its database and caches; a response with a status code, headers and HTML.</li>
+<li>The browser parses the HTML into the DOM, fetches CSS, JavaScript and images (more requests, often in parallel over HTTP/2), builds the CSSOM, runs scripts, lays out and paints the page. Connections are kept alive for reuse.</li>
+</ol>
+
+<h2>Security and other application topics</h2>
+<table class="compact keep">
+<tbody>
+<tr><td>Firewall</td><td>filters traffic by rules: packet filtering (IP, port, protocol), stateful (tracks connections), application-level / WAF (inspects HTTP; blocks SQL injection patterns)</td></tr>
+<tr><td>ACL</td><td>an ordered list of allow/deny rules on a router or cloud security group; first match wins, with an implicit "deny all" at the end</td></tr>
+<tr><td>Proxy vs reverse proxy</td><td>a forward proxy acts for clients (corporate web filter); a reverse proxy acts for servers (Nginx, load balancers, API gateways: TLS termination, caching, routing)</td></tr>
+<tr><td>VPN</td><td>an encrypted tunnel over the internet into a private network (IPsec, WireGuard, TLS VPNs)</td></tr>
+<tr><td>DDoS</td><td>many machines (a botnet) flood a target. Volumetric (UDP floods), protocol (SYN flood: half-open connections fill the server's table; SYN cookies help), application layer (HTTP floods). Mitigate with a CDN or scrubbing service (Cloudflare, AWS Shield), rate limiting, autoscaling, blocking at the edge</td></tr>
+<tr><td>CDN</td><td>edge servers near users cache static content (and absorb attacks), cutting latency</td></tr>
+<tr><td>WebSocket</td><td>starts as HTTP and upgrades (101) to a persistent full-duplex connection: chat, live dashboards, notifications</td></tr>
+<tr><td>Email</td><td>SMTP sends (25 / 587), IMAP (143/993) and POP3 (110/995) read</td></tr>
+<tr><td>Other ports</td><td>FTP 20/21, SSH 22, Telnet 23, DNS 53, HTTP 80, HTTPS 443, MySQL 3306, PostgreSQL 5432, Oracle 1521, Redis 6379, Kafka 9092</td></tr>
+</tbody>
+</table>
+<p><strong>Sockets:</strong> the programming interface to TCP/UDP. A server socket binds to a port and listens; <code>accept()</code> returns a socket per client connection. In Java: <code>ServerSocket</code>/<code>Socket</code> (TCP), <code>DatagramSocket</code> (UDP).</p>
+<div class="say"><p>"TCP sets up a connection with a three-way handshake and guarantees ordered, reliable delivery with acknowledgements, retransmission, flow control and congestion control, which suits web and database traffic. UDP sends independent datagrams with no guarantees but very little overhead, which suits DNS, video calls and games. HTTPS is HTTP over TLS: the certificate proves the server's identity, and a key exchange sets up symmetric encryption for the rest of the session."</p></div>
+</section>

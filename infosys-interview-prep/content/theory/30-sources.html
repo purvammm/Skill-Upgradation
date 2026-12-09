@@ -1,0 +1,17 @@
+<section class="chapter" id="sources">
+<h1><span class="num">30</span>Sources and method</h1>
+<div class="card soft keep small">
+<p><strong>How this book was checked.</strong> {{stats}}.</p>
+<ul>
+<li><strong>Java:</strong> every "what does it print?" box comes from running <code>java/TheoryRun.java</code> (compiled with <code>javac --release 8</code>) and <code>java/TheoryModern.java</code> (<code>--release 21</code>) during the build, on OpenJDK 25. The DSA templates in <code>java/TheoryDsa.java</code> are checked by <code>java/TheoryTests.java</code> against reported samples, textbook examples and brute force on random inputs; cards reprinted from the prep dossier (D06, D08, D11, J8A, J8B) are checked by <code>java/Tests.java</code>. Two outputs can vary between runs in principle (the unsynchronised counter in R20, the timing in M05); the printed lines were written so they hold every time.</li>
+<li><strong>JavaScript:</strong> each block in <code>js/snippets.js</code> runs separately in Node.js; its output is printed as captured.</li>
+<li><strong>SQL:</strong> <code>theory_sql.py</code> and <code>sql_checks.py</code> run every query on SQLite against the sample tables and compare the result with an answer worked out by hand; the build stops on any mismatch. TQ01 also checks that the database rejects rows that break each constraint.</li>
+<li><strong>OS and networks:</strong> <code>os_calc.py</code> computes the scheduling, page-replacement, Banker's, disk-scheduling and subnet tables, and asserts the textbook values: FCFS average waiting 8.75 and SRTF 6.5; FIFO 15, LRU 12 and Optimal 9 page faults; Belady's anomaly 9 vs 10; FCFS 640 and SSTF 236 cylinders; the subnet ranges.</li>
+<li><strong>Not executed:</strong> Spring, JPA, Security and Angular code (needs those frameworks), JDBC and Servlet examples (need a database and a container), PL/SQL (needs Oracle), Dockerfiles, YAML and shell commands. They use standard, documented APIs.</li>
+<li><strong>Interview data:</strong> the counts of how often a topic was asked come from 67 r/infosys threads (18 Nov to 8 Dec 2026), as described in the prep dossier. Candidate reports are anonymous and remembered after the event.</li>
+<li><strong>Your own material:</strong> facts about what you taught come from your TCS_Sessions repository (all branches). Statements about your projects that couldn't be verified in any repository are phrased as prompts, or marked with [brackets] for you to fill.</li>
+</ul>
+<p>Not legal or financial advice. Salary and joining figures are as reported; your offer letter is the only authority.</p>
+</div>
+{{sources}}
+</section>

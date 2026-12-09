@@ -1,0 +1,102 @@
+<section class="chapter" id="graphs">
+<h1><span class="num">5</span>Graphs</h1>
+<p class="lede">Dijkstra was the most asked paper-DSA question (5 reports), followed by BFS vs DFS and graph cycle detection. An interviewer docked a candidate for stopping a Dijkstra dry run early, so practise running each algorithm to the end on paper.</p>
+
+<h2>Vocabulary</h2>
+<dl class="terms">
+<dt>Graph G = (V, E)</dt><dd>Vertices (nodes) and edges. <strong>Directed</strong> edges have a direction; <strong>undirected</strong> ones don't. <strong>Weighted</strong> edges carry a cost.</dd>
+<dt>Degree</dt><dd>Number of edges at a vertex; in a directed graph, in-degree and out-degree. Sum of degrees = 2|E|.</dd>
+<dt>Path, cycle</dt><dd>A sequence of edges; a path that returns to its start.</dd>
+<dt>Connected</dt><dd>Undirected: every vertex reaches every other. Directed: <em>strongly</em> connected if every vertex reaches every other along directions.</dd>
+<dt>DAG</dt><dd>Directed acyclic graph: has a topological order (task dependencies, build systems, course prerequisites).</dd>
+<dt>Tree</dt><dd>A connected graph with no cycle: exactly V − 1 edges.</dd>
+<dt>Dense / sparse</dt><dd>E close to V² / E close to V.</dd>
+<dt>Bipartite</dt><dd>Vertices split into two groups with every edge between groups; equivalent to "no odd cycle"; check with BFS 2-colouring.</dd>
+</dl>
+
+<h2>Representations</h2>
+<table class="compact keep">
+<thead><tr><th></th><th>Adjacency matrix</th><th>Adjacency list</th><th>Edge list</th></tr></thead>
+<tbody>
+<tr><td>Space</td><td>O(V²)</td><td>O(V + E)</td><td>O(E)</td></tr>
+<tr><td>Is (u, v) an edge?</td><td>O(1)</td><td>O(degree of u)</td><td>O(E)</td></tr>
+<tr><td>All neighbours of u</td><td>O(V)</td><td>O(degree of u)</td><td>O(E)</td></tr>
+<tr><td>Use when</td><td>dense graphs, Floyd-Warshall</td><td>almost always (BFS, DFS, Dijkstra)</td><td>Kruskal, Bellman-Ford</td></tr>
+</tbody>
+</table>
+
+<h2>BFS and DFS <span class="tag must">Must</span></h2>
+<table class="compact keep">
+<thead><tr><th></th><th>BFS</th><th>DFS</th></tr></thead>
+<tbody>
+<tr><td>Uses</td><td>a queue</td><td>a stack, or recursion</td></tr>
+<tr><td>Order</td><td>level by level, by distance from the source</td><td>as deep as possible, then backtrack</td></tr>
+<tr><td>Shortest path</td><td>yes, when every edge costs 1</td><td>no</td></tr>
+<tr><td>Memory</td><td>O(width): can be large</td><td>O(depth)</td></tr>
+<tr><td>Good for</td><td>fewest steps, level order, bipartite check, nearest exit in a grid</td><td>connectivity, cycle detection, topological sort, components, backtracking, maze generation</td></tr>
+<tr><td>Cost</td><td colspan="2">both O(V + E) with an adjacency list; mark nodes visited to avoid loops</td></tr>
+</tbody>
+</table>
+<p>For this graph (edges 0–1, 0–2, 1–3, 2–3, 3–4; node 5 isolated) BFS distances from 0 are [0, 1, 1, 2, 3, −1] and the DFS order is 0, 1, 3, 2, 4, as checked by the tests.</p>
+{{code:T19}}
+<p><strong>Grids are graphs:</strong> each cell is a vertex with up to 4 (or 8) neighbours. Counting islands is counting connected components with DFS or BFS.</p>
+{{code:T23}}
+
+<h2>Cycle detection</h2>
+<ul>
+<li><strong>Undirected:</strong> DFS that meets an already-visited vertex other than its parent; or union-find, where an edge whose ends already share a root closes a cycle (D15 in the dossier).</li>
+<li><strong>Directed:</strong> DFS with three colours (white = unvisited, grey = on the current path, black = done); an edge to a grey vertex is a back edge, so a cycle. Or Kahn's algorithm: if the topological sort can't take every vertex, there is a cycle.</li>
+</ul>
+
+<h2>Topological sort</h2>
+<p>An order of a DAG's vertices in which every edge goes forward. <strong>Kahn:</strong> repeatedly take a vertex with in-degree 0 and remove its edges. <strong>DFS:</strong> add each vertex to a list when it finishes, then reverse the list. Both O(V + E). Uses: build order, course schedule, spreadsheet recalculation, Spring's bean creation order.</p>
+{{code:T20}}
+
+<h2>Shortest paths <span class="tag must">Must</span></h2>
+<table class="compact keep">
+<thead><tr><th>Algorithm</th><th>Graph</th><th>Cost</th><th>Idea</th></tr></thead>
+<tbody>
+<tr><td>BFS</td><td>unweighted (all weights 1)</td><td>O(V + E)</td><td>first visit = shortest</td></tr>
+<tr><td>0-1 BFS</td><td>weights 0 or 1</td><td>O(V + E)</td><td>deque: 0-edges to the front, 1-edges to the back</td></tr>
+<tr><td>Dijkstra</td><td>non-negative weights</td><td>O((V + E) log V)</td><td>greedy: always settle the closest unsettled vertex (min-heap)</td></tr>
+<tr><td>Bellman-Ford</td><td>negative weights allowed</td><td>O(V·E)</td><td>relax every edge V − 1 times; a V-th improvement means a negative cycle</td></tr>
+<tr><td>Floyd-Warshall</td><td>all pairs, negatives allowed</td><td>O(V³)</td><td>DP: allow intermediate vertices 0..k one at a time</td></tr>
+<tr><td>A*</td><td>with a good distance estimate</td><td>often far less than Dijkstra</td><td>Dijkstra ordered by distance + heuristic (maps, games)</td></tr>
+</tbody>
+</table>
+<h3>Dijkstra, step by step</h3>
+<p>dist[source] = 0, all others ∞; put (0, source) in a min-heap. Repeat: pop the closest (d, u); if d is larger than dist[u], it's a stale entry, skip it; otherwise, for each edge u → v with weight w, if dist[u] + w &lt; dist[v], update dist[v] and push (dist[v], v). <strong>Why it's correct:</strong> when u is popped, every other route to u passes through a vertex that is at least as far, and weights can't be negative, so dist[u] is final. <strong>Why negative edges break it:</strong> a negative edge found later could make an already-settled vertex cheaper.</p>
+<pre class="diagram">Edges: 0–1 (4), 0–2 (1), 2–1 (2), 1–3 (5)      dist = [0, ∞, ∞, ∞]
+pop (0,0): relax 1 → 4, 2 → 1                    dist = [0, 4, 1, ∞]   heap: (1,2) (4,1)
+pop (1,2): relax 1 via 2 → 1+2 = 3 &lt; 4          dist = [0, 3, 1, ∞]   heap: (3,1) (4,1)
+pop (3,1): relax 3 → 3+5 = 8                     dist = [0, 3, 1, 8]   heap: (4,1) (8,3)
+pop (4,1): stale (4 &gt; 3), skip
+pop (8,3): nothing to relax. Heap empty → answer [0, 3, 1, 8]</pre>
+<p>The tested Dijkstra is D08 in the dossier; Bellman-Ford and Floyd-Warshall are below (the tests compare them with each other on random graphs).</p>
+{{code:D08}}
+{{code:T21}}
+
+<h2>Minimum spanning tree</h2>
+<p>A spanning tree connects all V vertices with V − 1 edges; the minimum one has the smallest total weight (cheapest way to cable every office). Both algorithms are greedy and rely on the <strong>cut property</strong>: for any split of the vertices into two groups, the cheapest edge crossing it belongs to some MST.</p>
+<ul>
+<li><strong>Kruskal:</strong> sort edges by weight; add each edge unless it would form a cycle (union-find). O(E log E). Good for sparse graphs or an edge list.</li>
+<li><strong>Prim:</strong> start from any vertex; repeatedly add the cheapest edge from the tree to a new vertex (min-heap). O(E log V). Good for dense graphs.</li>
+</ul>
+<p><strong>Union-find (disjoint set union):</strong> <code>find(x)</code> returns the representative of x's set; <code>union(a, b)</code> joins two sets. With path compression and union by size, both are nearly O(1) (inverse Ackermann). Uses: Kruskal, cycle detection, connected components online, accounts merge.</p>
+{{code:T22}}
+
+<h2>Which graph algorithm when</h2>
+<table class="compact keep">
+<tbody>
+<tr><td>Fewest steps / unweighted shortest path</td><td>BFS</td></tr>
+<tr><td>Shortest path, weights ≥ 0</td><td>Dijkstra</td></tr>
+<tr><td>Negative weights, or detect a negative cycle</td><td>Bellman-Ford</td></tr>
+<tr><td>All pairs, small V (≤ 400)</td><td>Floyd-Warshall</td></tr>
+<tr><td>Order tasks with dependencies</td><td>topological sort</td></tr>
+<tr><td>Connect everything cheaply</td><td>MST: Kruskal or Prim</td></tr>
+<tr><td>Are a and b connected? Groups?</td><td>union-find, or BFS/DFS components</td></tr>
+<tr><td>Can it be 2-coloured?</td><td>BFS bipartite check</td></tr>
+<tr><td>Strongly connected components</td><td>Kosaraju or Tarjan (two DFS passes)</td></tr>
+</tbody>
+</table>
+</section>

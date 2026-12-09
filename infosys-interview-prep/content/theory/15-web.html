@@ -1,0 +1,173 @@
+<section class="chapter" id="web">
+<h1><span class="num">15</span>HTTP, REST and Spring MVC</h1>
+<p class="lede">REST was asked in 5 interviews and HTTP methods in 4 ("POST vs PUT vs PATCH", "can GET have a body?", "401 vs 403", "how do front end and back end communicate?"). This chapter starts from HTTP itself and ends with a full layered Spring REST service.</p>
+
+<h2>HTTP <span class="tag must">Must</span></h2>
+<p>HTTP is a stateless, text-based request–response protocol on top of TCP (HTTP/3 uses QUIC over UDP). <strong>Stateless</strong> means each request carries everything the server needs; memory between requests comes from cookies, sessions or tokens.</p>
+<pre class="diagram">POST /api/students HTTP/1.1                       HTTP/1.1 201 Created
+Host: api.example.com                             Location: /api/students/42
+Content-Type: application/json                    Content-Type: application/json
+Authorization: Bearer eyJhbGciOi…
+                                                  {"id":42,"name":"Asha"}
+{"name":"Asha","email":"asha@x.com"}
+ request line, headers, blank line, body           status line, headers, blank line, body</pre>
+<table class="compact keep">
+<thead><tr><th>Method</th><th>Purpose</th><th>Safe</th><th>Idempotent</th><th>Body</th><th>Typical success</th></tr></thead>
+<tbody>
+<tr><td>GET</td><td>read</td><td>yes</td><td>yes</td><td>no (allowed by the spec but meaningless; many servers and proxies drop it)</td><td>200</td></tr>
+<tr><td>POST</td><td>create, or run an action</td><td>no</td><td>no</td><td>yes</td><td>201 + Location (or 200/202)</td></tr>
+<tr><td>PUT</td><td>replace the whole resource at a known URI (or create it there)</td><td>no</td><td>yes</td><td>yes</td><td>200 / 204</td></tr>
+<tr><td>PATCH</td><td>change some fields</td><td>no</td><td>not guaranteed</td><td>yes</td><td>200 / 204</td></tr>
+<tr><td>DELETE</td><td>remove</td><td>no</td><td>yes</td><td>usually no</td><td>204 (or 404 the second time; the state is the same)</td></tr>
+<tr><td>HEAD</td><td>GET without the body (check existence, size)</td><td>yes</td><td>yes</td><td>no</td><td>200</td></tr>
+<tr><td>OPTIONS</td><td>which methods are allowed; CORS preflight</td><td>yes</td><td>yes</td><td>no</td><td>200 / 204</td></tr>
+</tbody>
+</table>
+<p><strong>Safe</strong> = doesn't change server state. <strong>Idempotent</strong> = doing it twice leaves the same state as doing it once. Idempotency matters because networks fail and clients retry: retrying a PUT is harmless; retrying a POST may create a duplicate order unless you use an idempotency key.</p>
+<h3>Status codes</h3>
+<table class="compact keep">
+<thead><tr><th>Class</th><th>Codes to know</th></tr></thead>
+<tbody>
+<tr><td>1xx info</td><td>100 Continue, 101 Switching Protocols (WebSocket upgrade)</td></tr>
+<tr><td>2xx success</td><td>200 OK, 201 Created, 202 Accepted (async), 204 No Content</td></tr>
+<tr><td>3xx redirect</td><td>301 Moved Permanently, 302 Found, 304 Not Modified (cache), 307/308 (keep the method)</td></tr>
+<tr><td>4xx client error</td><td>400 Bad Request (validation), <strong>401 Unauthorized</strong> (not authenticated: missing or invalid credentials), <strong>403 Forbidden</strong> (authenticated but not allowed), 404 Not Found, 405 Method Not Allowed, 409 Conflict (duplicate, version clash), 415 Unsupported Media Type, 422 Unprocessable Entity, 429 Too Many Requests</td></tr>
+<tr><td>5xx server error</td><td>500 Internal Server Error, 502 Bad Gateway, 503 Service Unavailable, 504 Gateway Timeout</td></tr>
+</tbody>
+</table>
+<p>Headers worth knowing: <code>Content-Type</code> (what the body is), <code>Accept</code> (what the client wants back), <code>Authorization</code>, <code>Cookie</code> / <code>Set-Cookie</code>, <code>Cache-Control</code>, <code>ETag</code> / <code>If-None-Match</code>, <code>Location</code>, <code>Origin</code> and <code>Access-Control-Allow-*</code> (CORS), <code>X-Request-Id</code> or <code>traceparent</code> (tracing).</p>
+
+<h2>REST <span class="tag must">Must</span></h2>
+<p>REST (Representational State Transfer, Roy Fielding, 2000) is an architectural style. Its constraints: <strong>client–server</strong> separation; <strong>stateless</strong> requests; <strong>cacheable</strong> responses (marked as such); a <strong>uniform interface</strong> (resources identified by URIs, manipulated through representations like JSON, self-descriptive messages, hypermedia); a <strong>layered system</strong> (gateways and caches can sit in between); optional <strong>code on demand</strong>.</p>
+<ul>
+<li><strong>Resource naming:</strong> nouns, plural, hierarchical: <code>GET /students</code>, <code>GET /students/42</code>, <code>GET /students/42/courses</code>, <code>POST /students</code>, <code>DELETE /students/42</code>. Not <code>/getStudent?id=42</code>.</li>
+<li><strong>Query parameters</strong> for filtering, sorting and paging: <code>/students?dept=CSE&amp;sort=name,asc&amp;page=0&amp;size=20</code>.</li>
+<li><strong>Versioning:</strong> in the path (<code>/api/v1/…</code>, simplest), a header, or the media type.</li>
+<li><strong>Errors:</strong> the right status plus a consistent body: Problem Details (RFC 9457) with <code>type</code>, <code>title</code>, <code>status</code>, <code>detail</code>, <code>instance</code>.{{w:rfc9457}}</li>
+<li><strong>Richardson maturity model:</strong> level 0 one endpoint for everything (SOAP style), 1 resources, 2 HTTP methods and status codes (most "REST" APIs), 3 hypermedia links in responses (HATEOAS).</li>
+</ul>
+<table class="compact keep">
+<thead><tr><th></th><th>REST</th><th>SOAP</th><th>GraphQL</th><th>gRPC</th></tr></thead>
+<tbody>
+<tr><td>Style</td><td>resources + HTTP verbs</td><td>XML envelope, a formal contract (WSDL)</td><td>one endpoint; the client writes a query for exactly the fields it needs</td><td>RPC over HTTP/2 with Protocol Buffers</td></tr>
+<tr><td>Format</td><td>JSON (any)</td><td>XML only</td><td>JSON</td><td>binary</td></tr>
+<tr><td>Strength</td><td>simple, cacheable, everywhere</td><td>WS-Security, transactions, strict contracts (banking, legacy)</td><td>no over- or under-fetching</td><td>fast service-to-service calls, streaming</td></tr>
+</tbody>
+</table>
+<p><strong>How the front end and back end communicate</strong> (asked): the Angular app (running in the browser, served from its own origin) calls the Spring Boot API over HTTPS with <code>HttpClient</code>, sending and receiving JSON. Each request carries the JWT in the <code>Authorization</code> header (or a cookie). The back end allows the Angular origin through CORS. Jackson converts JSON to Java objects and back.</p>
+
+<h2>Spring MVC request flow <span class="tag must">Must</span></h2>
+<pre class="diagram">HTTP request → Tomcat (thread from the pool) → Filters (Spring Security, CORS, logging)
+→ DispatcherServlet (the front controller)
+   → HandlerMapping: which controller method matches the path and HTTP method?
+   → HandlerInterceptors (preHandle)
+   → HandlerAdapter: resolve arguments (@PathVariable, @RequestParam, @RequestBody via Jackson, @Valid)
+   → your @RestController method → @Service → @Repository → database
+   → return value → HttpMessageConverter writes JSON (Jackson) with the status from ResponseEntity
+   → exceptions → HandlerExceptionResolver → your @RestControllerAdvice
+→ response</pre>
+<table class="compact keep">
+<thead><tr><th>Annotation</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>@RestController</code></td><td><code>@Controller</code> + <code>@ResponseBody</code>: return values are written as JSON, not view names</td></tr>
+<tr><td><code>@RequestMapping("/api/students")</code></td><td>base path on the class</td></tr>
+<tr><td><code>@GetMapping</code>, <code>@PostMapping</code>, <code>@PutMapping</code>, <code>@PatchMapping</code>, <code>@DeleteMapping</code></td><td>method + path</td></tr>
+<tr><td><code>@PathVariable</code></td><td>part of the path: <code>/students/{id}</code> (identifies the resource)</td></tr>
+<tr><td><code>@RequestParam</code></td><td>query string: <code>?page=2</code> (optional with <code>required = false</code> or a default)</td></tr>
+<tr><td><code>@RequestBody</code></td><td>JSON body → Java object (Jackson)</td></tr>
+<tr><td><code>@RequestHeader</code>, <code>@CookieValue</code></td><td>read a header or a cookie</td></tr>
+<tr><td><code>ResponseEntity&lt;T&gt;</code></td><td>full control of status, headers and body</td></tr>
+<tr><td><code>@ResponseStatus(HttpStatus.CREATED)</code></td><td>fixed status for a method or an exception class</td></tr>
+<tr><td><code>@Valid</code> / <code>@Validated</code></td><td>run Bean Validation; failure → <code>MethodArgumentNotValidException</code> → 400</td></tr>
+<tr><td><code>@RestControllerAdvice</code> + <code>@ExceptionHandler</code></td><td>global exception → HTTP response mapping</td></tr>
+<tr><td><code>@CrossOrigin</code></td><td>allow other origins for one controller (or configure CORS globally)</td></tr>
+</tbody>
+</table>
+
+<h2>A complete layered REST service</h2>
+<p>This is the structure of your Session 3 lab and capstone: controller (HTTP only), service (business rules and transactions), repository (data), DTOs at the edges, one global error handler.</p>
+<pre class="plain">// DTOs: what the API accepts and returns (records, Java 16+)
+public record CreateStudentRequest(@NotBlank String name, @Email @NotBlank String email) {}
+public record StudentResponse(Long id, String name, String email) {}
+
+@RestController
+@RequestMapping("/api/students")
+public class StudentController {
+    private final StudentService service;
+    public StudentController(StudentService service) { this.service = service; }
+
+    @GetMapping("/{id}")
+    public StudentResponse get(@PathVariable Long id) { return service.get(id); }
+
+    @GetMapping
+    public Page&lt;StudentResponse&gt; list(@RequestParam(defaultValue = "0") int page,
+                                      @RequestParam(defaultValue = "20") int size) {
+        return service.list(PageRequest.of(page, size, Sort.by("name")));
+    }
+
+    @PostMapping
+    public ResponseEntity&lt;StudentResponse&gt; create(@Valid @RequestBody CreateStudentRequest req) {
+        StudentResponse saved = service.create(req);
+        return ResponseEntity.created(URI.create("/api/students/" + saved.id())).body(saved);   // 201 + Location
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) { service.delete(id); }
+}
+
+@Service
+public class StudentService {
+    private final StudentRepository repo;
+    public StudentService(StudentRepository repo) { this.repo = repo; }
+
+    @Transactional(readOnly = true)
+    public StudentResponse get(Long id) {
+        return repo.findById(id).map(this::toResponse)
+                   .orElseThrow(() -&gt; new StudentNotFoundException(id));
+    }
+
+    @Transactional
+    public StudentResponse create(CreateStudentRequest req) {
+        if (repo.existsByEmail(req.email())) throw new DuplicateEmailException(req.email());
+        return toResponse(repo.save(new Student(req.name(), req.email())));
+    }
+    // list(), delete(), toResponse() …
+}
+
+@RestControllerAdvice
+public class ApiErrors {
+    @ExceptionHandler(StudentNotFoundException.class)
+    public ProblemDetail notFound(StudentNotFoundException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());          // RFC 9457 body
+    }
+    @ExceptionHandler(DuplicateEmailException.class)
+    public ProblemDetail conflict(DuplicateEmailException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ProblemDetail invalid(MethodArgumentNotValidException e) {
+        ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        pd.setProperty("errors", e.getBindingResult().getFieldErrors().stream()
+                .map(f -&gt; f.getField() + ": " + f.getDefaultMessage()).toList());
+        return pd;
+    }
+}</pre>
+<p><strong>Why DTOs instead of returning entities:</strong> the API stays stable when the table changes; you don't leak fields (password hashes, internal flags); you avoid lazy-loading errors and infinite recursion on two-way relationships during JSON serialisation; request and response shapes can differ (no id in the create request). <strong>Validation annotations:</strong> <code>@NotNull</code> (not null), <code>@NotEmpty</code> (not null and not empty), <code>@NotBlank</code> (strings: not just whitespace), <code>@Size</code>, <code>@Min</code>/<code>@Max</code>, <code>@Email</code>, <code>@Pattern</code>, <code>@Past</code>, <code>@Positive</code>.</p>
+
+<h2>Calling other services</h2>
+<table class="compact keep">
+<thead><tr><th>Client</th><th>Style</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td><code>RestTemplate</code></td><td>blocking, template methods</td><td>in maintenance; deprecation announced</td></tr>
+<tr><td><code>RestClient</code> (Spring 6.1)</td><td>blocking, fluent: <code>restClient.get().uri("/x/{id}", id).retrieve().body(X.class)</code></td><td>recommended for blocking apps</td></tr>
+<tr><td><code>WebClient</code></td><td>non-blocking, reactive (WebFlux)</td><td>for reactive apps</td></tr>
+<tr><td>OpenFeign / <code>@HttpExchange</code></td><td>declarative: an annotated interface, the client is generated</td><td>common in microservices</td></tr>
+</tbody>
+</table>
+<p>Always set connect and read timeouts on outbound calls; without them one slow service can use up all your threads.</p>
+
+<h2>API documentation and testing</h2>
+<p><strong>OpenAPI</strong> (formerly Swagger) describes an API in a machine-readable document; <code>springdoc-openapi</code> generates it from your controllers and serves <strong>Swagger UI</strong> at <code>/swagger-ui.html</code>, where you can try every endpoint. You moved your batches from Postman to Swagger UI for exactly this reason. Test controllers with <code>@WebMvcTest</code> + <code>MockMvc</code> (only the web layer, services mocked).</p>
+<div class="say"><p>"A request reaches the DispatcherServlet after the security filters. It finds the controller method from the path and HTTP method, converts the JSON body into a DTO with Jackson, validates it, and calls my controller. The controller delegates to a transactional service, which uses a repository. The return value goes back as JSON with a status code: 201 with a Location header for a create, 404 through my RestControllerAdvice when something isn't found."</p></div>
+</section>

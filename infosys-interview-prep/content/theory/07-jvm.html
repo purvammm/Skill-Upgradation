@@ -1,0 +1,113 @@
+<section class="chapter" id="jvm">
+<div class="partlabel">Part B · Java</div>
+<h1><span class="num">7</span>Java basics and the JVM</h1>
+<p class="lede">You teach this material, so the interviewer will expect a teacher's precision: exact sizes, exact rules, and the reason behind each one. Every "what does it print?" box below was run with Java while this book was built.</p>
+
+<h2>Why Java, and how a program runs <span class="tag must">Must</span></h2>
+<p>Java is object-oriented, statically typed, garbage-collected and platform-independent: "write once, run anywhere". <code>javac</code> compiles <code>.java</code> source into <strong>bytecode</strong> (<code>.class</code>), an instruction set for the Java Virtual Machine rather than for a real CPU. Any OS with a JVM runs the same bytecode. Other traits: strong memory safety (no pointer arithmetic, array bounds checked), built-in threads, a huge standard library, and exceptions for error handling.</p>
+<pre class="diagram">Hello.java --javac--> Hello.class (bytecode) --java--> JVM: class loader → bytecode verifier
+                                                             → interpreter + JIT compiler → native code
+                                                             ↕ runtime data areas, garbage collector</pre>
+<table class="compact keep">
+<thead><tr><th>Term</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td><strong>JVM</strong></td><td>The virtual machine that loads, verifies and runs bytecode. A specification; HotSpot (in OpenJDK) is the common implementation. The JVM is platform-specific; bytecode is not.</td></tr>
+<tr><td><strong>JRE</strong></td><td>JVM + the core class libraries: enough to <em>run</em> Java. Since Java 11 there is no separate JRE download; you use a JDK or build a custom runtime with <code>jlink</code>.</td></tr>
+<tr><td><strong>JDK</strong></td><td>JRE + development tools: <code>javac</code>, <code>java</code>, <code>jar</code>, <code>javadoc</code>, <code>jdb</code>, <code>jshell</code>, <code>jcmd</code>, <code>jstack</code>.</td></tr>
+<tr><td><strong>JIT</strong></td><td>The Just-In-Time compiler. The JVM starts by interpreting; methods that run often ("hot") are compiled to optimised native code at runtime (inlining, loop unrolling, escape analysis). That's why Java speeds up after warm-up.</td></tr>
+</tbody>
+</table>
+
+<h3>Class loading</h3>
+<p>Classes are loaded lazily, on first use, in three phases: <strong>loading</strong> (find the bytes), <strong>linking</strong> (verify the bytecode, prepare static fields with default values, resolve references) and <strong>initialisation</strong> (run static initialisers and static blocks, once). Loaders form a hierarchy: <strong>bootstrap</strong> (core <code>java.*</code> classes, written in native code) → <strong>platform</strong> (other JDK modules; called the extension loader before Java 9) → <strong>application/system</strong> (your classpath). <strong>Parent delegation:</strong> a loader first asks its parent, so nobody can replace <code>java.lang.String</code> with their own version.</p>
+
+<h3>Runtime data areas <span class="tag must">Must</span></h3>
+<table class="compact keep">
+<thead><tr><th>Area</th><th>Shared?</th><th>Holds</th><th>Error when full</th></tr></thead>
+<tbody>
+<tr><td>Heap</td><td>all threads</td><td>every object and array; the string pool (since Java 7)</td><td><code>OutOfMemoryError: Java heap space</code></td></tr>
+<tr><td>Stack (one per thread)</td><td>no</td><td>a frame per method call: local variables (primitives and references), operand stack, return address</td><td><code>StackOverflowError</code></td></tr>
+<tr><td>Metaspace (method area)</td><td>all threads</td><td>class metadata, method bytecode, the constant pool. Native memory; replaced PermGen in Java 8</td><td><code>OutOfMemoryError: Metaspace</code></td></tr>
+<tr><td>PC register</td><td>no</td><td>the address of the current instruction</td><td>—</td></tr>
+<tr><td>Native method stack</td><td>no</td><td>frames of native (C) methods called through JNI</td><td>—</td></tr>
+</tbody>
+</table>
+<p>In <code>Student s = new Student();</code> the object is on the heap and the reference <code>s</code> is in the current stack frame. Local primitives live in the frame; fields of an object, primitive or not, live in the object on the heap.</p>
+
+<h3>Garbage collection</h3>
+<ul>
+<li><strong>What is garbage:</strong> an object no longer reachable from any <em>GC root</em> (local variables of live threads, static fields, JNI references). Reference counting isn't used, so cycles are collected too.</li>
+<li><strong>Generational hypothesis:</strong> most objects die young. The heap is split into the <strong>young generation</strong> (Eden + two survivor spaces), collected often and cheaply (minor GC), and the <strong>old generation</strong> for long-lived objects, collected rarely (major/full GC). Objects that survive several minor GCs are promoted.</li>
+<li><strong>Algorithms:</strong> mark (find live objects) and then sweep (free the rest), compact (slide survivors together) or copy (move survivors to another space).</li>
+<li><strong>Collectors:</strong> Serial (single thread, small heaps), Parallel (throughput), <strong>G1</strong> (default since Java 9: splits the heap into regions, aims at a pause-time target), ZGC and Shenandoah (pauses of a millisecond or so, even on huge heaps; ZGC is generational since Java 21).</li>
+<li><strong>Stop-the-world:</strong> some phases pause application threads; modern collectors keep these short.</li>
+<li><code>System.gc()</code> is only a hint. <code>finalize()</code> is deprecated for removal; use try-with-resources or <code>java.lang.ref.Cleaner</code>.</li>
+<li><strong>Memory leaks still happen</strong> in Java when references are kept by mistake: an ever-growing static <code>Map</code> cache, listeners never removed, <code>ThreadLocal</code> values in pooled threads.</li>
+<li><strong>Reference types:</strong> strong (normal), soft (cleared only under memory pressure: caches), weak (cleared at the next GC: <code>WeakHashMap</code> keys), phantom (cleanup tracking).</li>
+</ul>
+<div class="say"><p>"Objects go on the heap and each thread has its own stack of method frames. The garbage collector frees objects no longer reachable from GC roots. Because most objects die young, the heap is generational: frequent cheap collections of the young generation, rarer ones of the old. Since Java 9 the default collector is G1."</p></div>
+
+<h2>Data types <span class="tag must">Must</span></h2>
+<table class="compact keep">
+<thead><tr><th>Type</th><th>Size</th><th>Range / note</th><th>Default (fields)</th><th>Wrapper</th></tr></thead>
+<tbody>
+<tr><td>byte</td><td>8 bit</td><td>−128 … 127</td><td>0</td><td>Byte</td></tr>
+<tr><td>short</td><td>16 bit</td><td>−32,768 … 32,767</td><td>0</td><td>Short</td></tr>
+<tr><td>int</td><td>32 bit</td><td>−2³¹ … 2³¹−1 (about ±2.1 × 10⁹)</td><td>0</td><td>Integer</td></tr>
+<tr><td>long</td><td>64 bit</td><td>−2⁶³ … 2⁶³−1 (about ±9.2 × 10¹⁸); literal <code>10L</code></td><td>0L</td><td>Long</td></tr>
+<tr><td>float</td><td>32 bit</td><td>IEEE 754, about 7 decimal digits; literal <code>1.5f</code></td><td>0.0f</td><td>Float</td></tr>
+<tr><td>double</td><td>64 bit</td><td>IEEE 754, about 15–16 digits; the default for decimals</td><td>0.0</td><td>Double</td></tr>
+<tr><td>char</td><td>16 bit</td><td>unsigned UTF-16 code unit, 0 … 65,535</td><td>'\u0000'</td><td>Character</td></tr>
+<tr><td>boolean</td><td>JVM-dependent</td><td>true / false; not convertible to int</td><td>false</td><td>Boolean</td></tr>
+</tbody>
+</table>
+<p><strong>Defaults apply to fields and array elements only.</strong> Local variables have no default; using one before assigning it is a compile error. References default to <code>null</code>. For money use <code>long</code> paise or <code>BigDecimal</code>, never <code>double</code> (0.1 + 0.2 ≠ 0.3, as shown below).</p>
+
+<h3>Casting and arithmetic</h3>
+<p><strong>Widening</strong> (byte → short → int → long → float → double; char → int) is automatic. <strong>Narrowing</strong> needs a cast and can lose data: it keeps the low bits for integers and truncates toward zero for decimals. In an expression, byte, short and char are promoted to int first, so <code>byte b = 10; b = b + 1;</code> fails to compile, while <code>b += 1</code> compiles because compound assignment includes a cast. Integer overflow wraps around silently; use <code>Math.addExact</code> to get an exception instead. Integer division truncates; <code>%</code> takes the sign of the left operand.</p>
+{{run:R01}}
+
+<h3>Wrapper classes and autoboxing</h3>
+<p>Collections hold objects, so each primitive has a wrapper. <strong>Autoboxing</strong> converts automatically (<code>Integer x = 5</code> calls <code>Integer.valueOf(5)</code>); <strong>unboxing</strong> calls <code>intValue()</code>, which throws <code>NullPointerException</code> on null. <code>Integer.valueOf</code> caches −128 … 127, so <code>==</code> on two boxed values "works" for small numbers and fails for larger ones: always compare wrappers with <code>equals</code>. Useful methods: <code>Integer.parseInt</code>, <code>Integer.valueOf</code>, <code>Integer.MAX_VALUE</code>, <code>Integer.toBinaryString</code>, <code>Character.isDigit</code>, <code>Character.isLetter</code>.</p>
+{{run:R02}}
+
+<h3>Operators</h3>
+<p>Precedence, high to low: postfix <code>x++</code> → unary <code>++x ! ~</code> → <code>* / %</code> → <code>+ -</code> → shifts <code>&lt;&lt; &gt;&gt; &gt;&gt;&gt;</code> → relational <code>&lt; &gt; instanceof</code> → equality <code>== !=</code> → <code>&amp;</code> → <code>^</code> → <code>|</code> → <code>&amp;&amp;</code> → <code>||</code> → ternary <code>?:</code> → assignment. <code>&amp;&amp;</code> and <code>||</code> short-circuit; <code>&amp;</code> and <code>|</code> on booleans evaluate both sides. Java evaluates operands strictly left to right.{{w:jls}}</p>
+{{run:R05}}
+
+<h2>Strings <span class="tag must">Must</span></h2>
+<ul>
+<li><strong>Immutable:</strong> every "modifying" method returns a new String. Reasons: literals can be shared safely in the <strong>string pool</strong>, the hash code can be cached (fast HashMap keys), they're thread-safe, and security-sensitive values (file names, URLs, class names) can't change after a check.</li>
+<li><strong>String pool:</strong> literals and compile-time constants (<code>"ja" + "va"</code>) are interned once; <code>new String("x")</code> always makes a new heap object; strings built at runtime are new objects until you call <code>intern()</code>. The pool has lived on the heap since Java 7.</li>
+<li><strong>Compare with <code>equals</code></strong> (content), never <code>==</code> (identity). <code>equalsIgnoreCase</code>, <code>compareTo</code> (lexicographic: negative, zero, positive).</li>
+<li><strong>StringBuilder</strong> is mutable and fast (not synchronised); <strong>StringBuffer</strong> is the older synchronised version. Use StringBuilder for building strings in loops: <code>+=</code> in a loop creates a new String each time (O(n²) total).</li>
+<li>Since Java 9 strings that fit in Latin-1 store one byte per character ("compact strings").</li>
+</ul>
+{{run:R03}}
+{{run:R04}}
+
+<h2>Arrays</h2>
+<p>Fixed-size, contiguous, zero-indexed objects with a <code>length</code> field (Strings use <code>length()</code>; collections <code>size()</code>). Elements get default values. A 2-D array is an array of arrays, so rows can have different lengths ("jagged"). Out-of-range access throws <code>ArrayIndexOutOfBoundsException</code>. Helpers in <code>java.util.Arrays</code>: <code>sort</code>, <code>binarySearch</code>, <code>fill</code>, <code>copyOf</code>, <code>copyOfRange</code>, <code>equals</code>, <code>toString</code>, <code>deepToString</code>, <code>asList</code>, <code>stream</code>. <code>array.clone()</code> is shallow: a cloned 2-D array shares its rows (chapter 8).</p>
+
+<h2>Program structure</h2>
+<dl class="terms">
+<dt><code>public static void main(String[] args)</code></dt><dd>public so the JVM can call it from outside; static so no object is needed; void because the exit status goes through <code>System.exit</code>; <code>args</code> holds the command-line arguments. Since Java 21 (preview) and Java 25 (final), small programs may use an instance <code>void main()</code> without a class declaration.</dd>
+<dt>Packages</dt><dd>Namespaces that group classes and control access (<code>com.tcs.training.library</code>). <code>import</code> is only a shorthand for names; <code>java.lang</code> is imported automatically.</dd>
+<dt>Varargs</dt><dd><code>int sum(int... nums)</code>: zero or more arguments as an array; must be the last parameter.</dd>
+<dt>switch</dt><dd>Works on int-like types, char, String (Java 7), enums; classic <code>case:</code> labels fall through without <code>break</code>. Switch expressions with <code>-&gt;</code> (Java 14) don't fall through and return a value (chapter 12).</dd>
+<dt>Loops</dt><dd><code>for</code>, enhanced <code>for (T x : collection)</code> (uses an Iterator; can't modify the collection structurally), <code>while</code>, <code>do-while</code> (runs at least once); <code>break</code>/<code>continue</code> with labels for nested loops.</dd>
+<dt>Naming</dt><dd>Classes <code>PascalCase</code>, methods and variables <code>camelCase</code>, constants <code>UPPER_SNAKE</code>, packages lowercase reversed domain.</dd>
+</dl>
+
+<h2>Access modifiers <span class="tag must">Must</span></h2>
+<table class="compact keep">
+<thead><tr><th>Modifier</th><th>Same class</th><th>Same package</th><th>Subclass (other package)</th><th>Everywhere</th></tr></thead>
+<tbody>
+<tr><td><code>private</code></td><td>✓</td><td></td><td></td><td></td></tr>
+<tr><td>(none) package-private</td><td>✓</td><td>✓</td><td></td><td></td></tr>
+<tr><td><code>protected</code></td><td>✓</td><td>✓</td><td>✓ (through inheritance)</td><td></td></tr>
+<tr><td><code>public</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+</tbody>
+</table>
+<p>A top-level class can only be <code>public</code> or package-private, and a file may have one public class, named like the file. Non-access modifiers: <code>static</code>, <code>final</code>, <code>abstract</code>, <code>synchronized</code>, <code>volatile</code>, <code>transient</code>, <code>native</code>, <code>strictfp</code> (has no effect since Java 17).</p>
+</section>

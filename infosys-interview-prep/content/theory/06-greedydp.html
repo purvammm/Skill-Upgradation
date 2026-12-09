@@ -1,0 +1,117 @@
+<section class="chapter" id="greedydp">
+<h1><span class="num">6</span>Greedy algorithms and dynamic programming</h1>
+<p class="lede">Most Wingspan interview problems were greedy, and DP was the second problem on several panels. This chapter is the theory under the 27 greedy cards in the dossier: why greedy works when it does, how to prove it in two sentences, and how to build a DP when it doesn't.</p>
+
+<h2>Three strategies compared <span class="tag must">Must</span></h2>
+<table class="compact keep">
+<thead><tr><th></th><th>Greedy</th><th>Divide and conquer</th><th>Dynamic programming</th></tr></thead>
+<tbody>
+<tr><td>Idea</td><td>take the best-looking choice now, never undo it</td><td>split into <em>independent</em> parts, solve, combine</td><td>split into <em>overlapping</em> subproblems, solve each once, store the answers</td></tr>
+<tr><td>Explores</td><td>one path</td><td>all parts</td><td>all subproblems, each once</td></tr>
+<tr><td>Needs</td><td>greedy-choice property + optimal substructure</td><td>independent subproblems</td><td>optimal substructure + overlapping subproblems</td></tr>
+<tr><td>Typical cost</td><td>O(n log n) (sort + pass)</td><td>O(n log n)</td><td>states × transitions per state</td></tr>
+<tr><td>Examples</td><td>activity selection, fractional knapsack, Huffman, Dijkstra, Prim, Kruskal, job sequencing</td><td>merge sort, quick sort, binary search, closest pair</td><td>0/1 knapsack, LCS, LIS, edit distance, coin change, matrix chain</td></tr>
+</tbody>
+</table>
+
+<h2>Greedy: when it is correct</h2>
+<dl class="terms wide">
+<dt>Greedy-choice property</dt><dd>There is an optimal solution that contains the greedy first choice. So making that choice never rules out the best answer.</dd>
+<dt>Optimal substructure</dt><dd>After the choice, the rest is a smaller copy of the same problem, and the best overall answer contains the best answer to that smaller problem.</dd>
+</dl>
+<h3>Proof technique 1: exchange argument (worked)</h3>
+<p><strong>Claim:</strong> for activity selection, picking the activity that <em>finishes first</em> is optimal.</p>
+<p><strong>Proof:</strong> Let g be the activity that ends earliest. Take any optimal schedule O, and let o be its first activity. Since g ends no later than o, replacing o with g keeps every other activity in O compatible (they all start after o ends, so also after g ends). The new schedule has the same size, so it is also optimal and it contains g. The remaining activities (those starting after g ends) form the same problem again; repeat. So greedy produces an optimal schedule. ∎</p>
+<p>The template for any greedy proof: "Take an optimal solution that differs from greedy at the first step. Swap in the greedy choice; show the result is still valid and no worse. Repeat."</p>
+<h3>Proof technique 2: greedy stays ahead</h3>
+<p>Show that after every step k, the greedy solution is at least as good as any other solution after k steps (reaches as far, has as much left, has finished as many). Jump Game ("the farthest reachable index after k jumps") and gas station use this.</p>
+<h3>Proof by counterexample: when greedy fails</h3>
+<p>Before coding a greedy, spend two minutes trying to break it with three items. If you can, use DP.</p>
+<ul>
+<li>Coins {1, 3, 4}, amount 6: largest-first gives 4 + 1 + 1 (3 coins); the best is 3 + 3 (2 coins). Canonical systems such as Indian notes do work greedily.</li>
+<li>0/1 knapsack, capacity 50, items (value, weight) (60, 10), (100, 20), (120, 30): best ratio first takes 160 and can't fit the third; the best is 100 + 120 = 220.</li>
+<li>Longest path in a graph: greedy "take the longest edge" fails; the problem is NP-hard in general.</li>
+</ul>
+
+<h2>The classic greedy algorithms, explained</h2>
+<div class="cols2">
+<div class="qa"><div class="q">Activity selection / interval scheduling</div><div class="a"><p>Sort by finish time; take each activity that starts at or after the last chosen one finishes. O(n log n). Variants: min removals for no overlap (n − kept), min arrows (points) to hit all intervals, meeting rooms needed (sort starts and ends; sweep). Cards G01–G04.</p></div></div>
+<div class="qa"><div class="q">Fractional knapsack</div><div class="a"><p>Sort by value per weight; take whole items while they fit, then the fraction that fits. Optimal because any weight spent on a lower ratio item could be swapped for a higher ratio one. O(n log n). Card G05.</p></div></div>
+<div class="qa"><div class="q">Job sequencing with deadlines</div><div class="a"><p>Unit-time jobs with deadlines and profits. Either sort by profit and place each job in the latest free slot before its deadline, or sort by deadline and keep a min-heap of profits, dropping the smallest when there are more jobs than slots. Card G06.</p></div></div>
+<div class="qa"><div class="q">Huffman coding</div><div class="a"><p>Builds the shortest prefix-free binary code for symbols with given frequencies: repeatedly merge the two least frequent nodes into one whose frequency is their sum (min-heap). Frequent symbols end up near the root with short codes. Used in ZIP, JPEG, MP3. Connecting ropes at minimum cost is the same algorithm (G21).</p></div></div>
+<div class="qa"><div class="q">Dijkstra, Prim, Kruskal</div><div class="a"><p>All greedy: Dijkstra settles the closest vertex; Prim adds the cheapest edge leaving the tree; Kruskal adds the cheapest edge that doesn't form a cycle. Chapter 5.</p></div></div>
+<div class="qa"><div class="q">Two pointers after sorting</div><div class="a"><p>Boats (pair heaviest with lightest), assign cookies (smallest cookie that satisfies the least greedy child), two-city scheduling (sort by cost difference). Cards G08, G12, G13.</p></div></div>
+</div>
+
+<pre class="diagram">Huffman for frequencies  a:5  b:9  c:12  d:13  e:16  f:45
+merge 5+9=14 → merge 12+13=25 → merge 14+16=30 → merge 25+30=55 → merge 45+55=100
+                    (100)
+                   0/   \1
+                 f:45  (55)
+                       0/  \1
+                    (25)    (30)
+                   0/ \1    0/ \1
+                 c:12 d:13 (14) e:16
+                          0/ \1
+                        a:5  b:9
+codes: f=0  c=100  d=101  a=1100  b=1101  e=111   (frequent → short)</pre>
+
+<h2>Dynamic programming <span class="tag must">Must</span></h2>
+<p>DP applies when a problem has <strong>optimal substructure</strong> (the best answer is built from best answers to subproblems) and <strong>overlapping subproblems</strong> (the same subproblem appears again and again: computing fib(30) by naive recursion makes 2,692,537 calls and evaluates fib(2) 514,229 times). Solve each subproblem once and reuse it.</p>
+<table class="compact keep">
+<thead><tr><th></th><th>Memoisation (top-down)</th><th>Tabulation (bottom-up)</th></tr></thead>
+<tbody>
+<tr><td>How</td><td>the natural recursion + a cache (array or map)</td><td>fill a table from the smallest subproblems up, in loops</td></tr>
+<tr><td>Computes</td><td>only the states actually reached</td><td>every state</td></tr>
+<tr><td>Stack</td><td>recursion depth (can overflow)</td><td>none</td></tr>
+<tr><td>Space trick</td><td>harder</td><td>often keep only the last row or last two values</td></tr>
+<tr><td>Write it when</td><td>the recursion is easy to see; in an interview, start here</td><td>you need speed or O(1)/O(n) space</td></tr>
+</tbody>
+</table>
+<h3>Five steps to any DP</h3>
+<ol>
+<li><strong>State:</strong> what does dp[i] (or dp[i][j]) mean, in words? "dp[i] = the most money robbing houses 0..i".</li>
+<li><strong>Transition:</strong> how dp[i] is built from smaller states. "dp[i] = max(dp[i−1], dp[i−2] + a[i])" (skip house i, or rob it).</li>
+<li><strong>Base cases:</strong> the smallest states, set directly.</li>
+<li><strong>Order:</strong> fill so every state's dependencies are ready (usually increasing i).</li>
+<li><strong>Answer:</strong> which state holds it (dp[n−1], dp[n][m], max over all).</li>
+</ol>
+<p>Cost = number of states × work per transition. Edit distance: (n + 1)(m + 1) states × O(1) = O(nm).</p>
+{{code:T24}}
+
+<h3>Knapsack family</h3>
+<p><strong>0/1 knapsack:</strong> dp[c] = best value with capacity c. For each item, loop c <em>downward</em> from the capacity so each item is used at most once: dp[c] = max(dp[c], dp[c − w] + v). Looping <em>upward</em> lets an item be reused, which is the <strong>unbounded</strong> knapsack (and coin change). O(n·W): pseudo-polynomial, because W can be huge. <strong>Coin change, number of ways:</strong> coins in the outer loop count combinations (1+2 and 2+1 once); amounts in the outer loop would count permutations. <strong>Fewest coins:</strong> dp[a] = 1 + min over coins of dp[a − coin] (G17 in the dossier). Subset sum and equal partition are 0/1 knapsack with booleans.</p>
+{{code:T25}}
+
+<h3>Two-string DP</h3>
+<p><strong>LCS:</strong> if the last characters match, 1 + LCS of both shorter; otherwise the better of dropping one character from either string. <strong>Edit distance:</strong> if they match, no cost; otherwise 1 + the cheapest of replace (diagonal), delete (up) or insert (left). Both fill an (n + 1) × (m + 1) table where row 0 and column 0 are the empty-string cases.</p>
+<pre class="diagram">LCS("abcde", "ace") = 3         ""  a  c  e
+                           ""    0  0  0  0
+                           a     0  1  1  1      match a: diagonal + 1
+                           b     0  1  1  1
+                           c     0  1  2  2      match c: diagonal + 1
+                           d     0  1  2  2
+                           e     0  1  2  3      match e: diagonal + 1 → answer 3 ("ace")</pre>
+{{code:T26}}
+
+<h3>Sequences and grids</h3>
+<p><strong>Longest increasing subsequence:</strong> the O(n²) DP is dp[i] = 1 + max dp[j] for j &lt; i with a[j] &lt; a[i]. The O(n log n) version keeps <code>tails[k]</code>, the smallest possible last value of an increasing subsequence of length k + 1, and binary-searches where each new value goes. <strong>Grid paths:</strong> paths(i, j) = paths(i − 1, j) + paths(i, j − 1), zero on blocked cells; a single row of the table is enough.</p>
+{{code:T27}}
+
+<h3>Recognise the DP pattern</h3>
+<table class="compact keep">
+<thead><tr><th>Statement says</th><th>Pattern</th><th>State</th></tr></thead>
+<tbody>
+<tr><td>"number of ways", "minimum cost", "maximum value", and choices interact</td><td>DP, not greedy</td><td>—</td></tr>
+<tr><td>steps of 1 or 2, houses, can't pick adjacent</td><td>linear DP</td><td>dp[i]</td></tr>
+<tr><td>capacity / budget / target sum</td><td>knapsack</td><td>dp[capacity]</td></tr>
+<tr><td>two strings</td><td>LCS / edit distance</td><td>dp[i][j]</td></tr>
+<tr><td>a range that merges (burst balloons, matrix chain, palindrome partition)</td><td>interval DP</td><td>dp[l][r]</td></tr>
+<tr><td>grid, move right/down</td><td>grid DP</td><td>dp[r][c]</td></tr>
+<tr><td>n ≤ 20 and "visit all" or "choose a subset"</td><td>bitmask DP</td><td>dp[mask][last]</td></tr>
+<tr><td>tree, "choose nodes with no two adjacent"</td><td>tree DP</td><td>dp[node][taken?]</td></tr>
+<tr><td>stock buy/sell with cooldown or k transactions</td><td>state machine DP</td><td>dp[day][holding]</td></tr>
+</tbody>
+</table>
+<div class="say"><p>"Greedy is right when one locally best choice can always be part of an optimal answer, which I'd check with an exchange argument. If the choices interact, like in 0/1 knapsack, I define a state, write the transition from smaller states, and either memoise the recursion or fill a table; the cost is states times work per state."</p></div>
+</section>

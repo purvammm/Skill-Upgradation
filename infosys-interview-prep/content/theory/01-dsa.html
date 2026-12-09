@@ -1,0 +1,114 @@
+<section class="chapter" id="dsa">
+<div class="partlabel">Part A · Data structures and algorithms</div>
+<h1><span class="num">1</span>Complexity and core techniques</h1>
+<p class="lede">Every DSA answer ends with "time O(…), space O(…)". This chapter gives you the vocabulary for that, and the six techniques behind most array and string problems: two pointers, sliding window, prefix sums, Kadane, binary search and bit tricks, plus recursion and backtracking.</p>
+
+<h2>Asymptotic notation <span class="tag must">Must</span></h2>
+<dl class="terms">
+<dt>Big-O, O(f)</dt><dd>An <strong>upper bound</strong> on growth: the running time grows no faster than f(n), up to a constant, for large n. In interviews "complexity" means the worst-case Big-O.</dd>
+<dt>Big-Omega, Ω(f)</dt><dd>A <strong>lower bound</strong>: at least f(n). Comparison sorting is Ω(n log n).</dd>
+<dt>Big-Theta, Θ(f)</dt><dd>A <strong>tight bound</strong>: both O and Ω. Merge sort is Θ(n log n).</dd>
+<dt>Best / average / worst</dt><dd>Cases of input, not bounds. Quick sort: best and average Θ(n log n), worst Θ(n²).</dd>
+<dt>Amortised</dt><dd>Average cost per operation over a <em>sequence</em>. <code>ArrayList.add</code> occasionally copies the whole array (O(n)), but doubling the capacity makes the total for n adds O(n), so each add is O(1) amortised.</dd>
+<dt>Space complexity</dt><dd>Extra memory beyond the input: arrays you allocate plus the recursion stack (depth × frame size). Recursive DFS on a chain of n nodes uses O(n) stack.</dd>
+</dl>
+<p>Rules for finding the Big-O: drop constants (O(2n) = O(n)); keep the fastest-growing term (O(n² + n) = O(n²)); add the costs of sequential steps; multiply the costs of nested loops; for two different inputs keep both variables (O(n + m), O(n·m)).</p>
+
+<div class="grid2">
+<div class="card keep">
+<h3>Growth classes, slowest to fastest</h3>
+<table class="compact">
+<thead><tr><th>Class</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>O(1)</td><td>array index, HashMap get (average), push/pop</td></tr>
+<tr><td>O(log n)</td><td>binary search, balanced-BST lookup, heap push</td></tr>
+<tr><td>O(√n)</td><td>trial-division primality test</td></tr>
+<tr><td>O(n)</td><td>one pass, linear search, BFS on a graph with O(n) edges</td></tr>
+<tr><td>O(n log n)</td><td>merge sort, heap sort, sorting then scanning</td></tr>
+<tr><td>O(n²)</td><td>all pairs, bubble/insertion sort, 2-D DP on n×n</td></tr>
+<tr><td>O(n³)</td><td>Floyd-Warshall, naive matrix multiply</td></tr>
+<tr><td>O(2ⁿ)</td><td>all subsets, naive recursive Fibonacci</td></tr>
+<tr><td>O(n!)</td><td>all permutations, brute-force travelling salesman</td></tr>
+</tbody>
+</table>
+</div>
+<div class="card keep">
+<h3>Input size → what fits in about 1 second</h3>
+<p class="small">Java does roughly 10⁸ simple operations per second. Use the constraint to guess the intended algorithm.</p>
+<table class="compact">
+<thead><tr><th>n up to</th><th>Allowed</th><th>Usually</th></tr></thead>
+<tbody>
+<tr><td>10–12</td><td>O(n!)</td><td>permutations</td></tr>
+<tr><td>20–25</td><td>O(2ⁿ·n)</td><td>subsets, bitmask DP</td></tr>
+<tr><td>100–500</td><td>O(n³)</td><td>interval DP, Floyd</td></tr>
+<tr><td>5,000</td><td>O(n²)</td><td>2-D DP, all pairs</td></tr>
+<tr><td>10⁵–10⁶</td><td>O(n log n)</td><td>sort, heap, binary search</td></tr>
+<tr><td>10⁷–10⁸</td><td>O(n)</td><td>one pass, two pointers</td></tr>
+<tr><td>10¹⁸</td><td>O(log n)</td><td>binary search on the answer, fast power</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<h3>Complexity of recursion</h3>
+<p>Write the recurrence, then solve it. The ones you need:</p>
+<table class="compact keep">
+<thead><tr><th>Recurrence</th><th>Solution</th><th>Algorithm</th></tr></thead>
+<tbody>
+<tr><td>T(n) = T(n/2) + O(1)</td><td>O(log n)</td><td>binary search</td></tr>
+<tr><td>T(n) = T(n−1) + O(1)</td><td>O(n)</td><td>factorial, linked-list recursion</td></tr>
+<tr><td>T(n) = 2T(n/2) + O(n)</td><td>O(n log n)</td><td>merge sort (log n levels, O(n) work per level)</td></tr>
+<tr><td>T(n) = 2T(n/2) + O(1)</td><td>O(n)</td><td>tree traversal, max of an array by halves</td></tr>
+<tr><td>T(n) = T(n−1) + O(n)</td><td>O(n²)</td><td>selection sort, quick sort worst case</td></tr>
+<tr><td>T(n) = 2T(n−1) + O(1)</td><td>O(2ⁿ)</td><td>naive Fibonacci, Tower of Hanoi</td></tr>
+</tbody>
+</table>
+<p><strong>Master theorem</strong> for T(n) = a·T(n/b) + O(n<sup>d</sup>): if d &gt; log<sub>b</sub>a the answer is O(n<sup>d</sup>); if equal, O(n<sup>d</sup> log n); if smaller, O(n<sup>log<sub>b</sub>a</sup>). Merge sort: a = 2, b = 2, d = 1, equal, so O(n log n).</p>
+
+<h2>Recursion</h2>
+<p>A function that calls itself on a smaller input. It needs a <strong>base case</strong> that stops, and each call must move toward it. Each call gets a <em>stack frame</em> (parameters, locals, return address); too deep a recursion throws <code>StackOverflowError</code> (Java's default thread stack handles roughly 10,000–20,000 simple frames). Tail recursion is not optimised by the JVM, so convert very deep recursion to a loop with an explicit stack.</p>
+<p><strong>Recursion vs iteration:</strong> recursion is natural for trees, divide and conquer and backtracking; a loop uses O(1) stack and has no call overhead. Any recursion can be rewritten with a stack.</p>
+
+<h2>Two pointers <span class="tag must">Must</span></h2>
+<p>Two indices that move toward each other (sorted array, palindrome check, pair sums, container with most water) or in the same direction at different speeds (remove duplicates in place, fast/slow pointers on a linked list). It replaces an O(n²) pair search with O(n) because each step permanently discards one candidate.</p>
+<div class="say"><p>"The array is sorted, so if a[i] + a[j] is too small, no pair using a[i] with anything left of j can work: I move i up. If it's too big, j moves down. Each step rules out a row or column of pairs, so it's O(n)."</p></div>
+{{code:T03}}
+
+<h2>Sliding window <span class="tag must">Must</span></h2>
+<p>A contiguous range [left, right] that you grow on the right and shrink on the left, keeping a running summary (sum, counts, distinct characters). <strong>Fixed size</strong> k: add the new element, drop the one leaving. <strong>Variable size</strong>: extend right; while the window breaks the rule, move left. Works when shrinking can only help (all positive numbers, "at most K distinct"). With negative numbers, use prefix sums instead.</p>
+{{code:T04}}
+
+<h2>Prefix sums <span class="tag must">Must</span></h2>
+<p>p[i] = a[0] + … + a[i−1]. Then any range sum is one subtraction, p[r+1] − p[l], in O(1) after O(n) setup. Combined with a hash map of earlier prefixes it counts subarrays with sum k even with negatives (if p[j] − p[i] = k, then p[i] = p[j] − k). 2-D version: s[i][j] = sum of the top-left rectangle, then inclusion–exclusion.</p>
+{{code:T05}}
+
+<h2>Kadane's algorithm</h2>
+<p>Maximum subarray sum in O(n): at each index either extend the best run ending at the previous index or start fresh here. Start <code>best</code> at a[0], not 0, so an all-negative array returns its largest element. For a circular array, the answer is max(Kadane, total − minimum subarray), unless all numbers are negative.</p>
+{{code:T06}}
+
+<h2>Binary search <span class="tag must">Must</span></h2>
+<p>Works on anything <strong>monotonic</strong>: a sorted array, or a yes/no question whose answer flips once ("can we ship everything with capacity c?"). Each step halves the range: O(log n). Three things to get right: compute <code>mid = lo + (hi − lo) / 2</code> to avoid overflow; choose the loop condition (<code>lo &lt;= hi</code> for exact search, <code>lo &lt; hi</code> for the first index where a condition becomes true); make sure every branch shrinks the range.</p>
+{{code:T01}}
+<p><strong>Binary search on the answer:</strong> when the question is "the minimum X such that something is possible" and possible(X) is monotonic, binary search over X and write a greedy or O(n) check. Examples: ship capacity, Koko eating bananas, minimum largest sum when splitting into k parts, aggressive cows.</p>
+{{code:T02}}
+
+<h2>Bit manipulation</h2>
+<table class="compact keep">
+<thead><tr><th>Trick</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td><code>x &amp; 1</code></td><td>1 if odd (works for negatives, unlike <code>x % 2 == 1</code>)</td></tr>
+<tr><td><code>x &amp; (x − 1)</code></td><td>clears the lowest set bit; zero exactly when x is a power of two (x &gt; 0)</td></tr>
+<tr><td><code>x &amp; −x</code></td><td>keeps only the lowest set bit (used in Fenwick trees)</td></tr>
+<tr><td><code>a ^ a = 0, a ^ 0 = a</code></td><td>XOR of everything finds the one unpaired number; swap without a temp</td></tr>
+<tr><td><code>1 &lt;&lt; k</code>, <code>(mask &gt;&gt; i) &amp; 1</code></td><td>2ᵏ; test bit i; a bitmask stands for a subset</td></tr>
+<tr><td><code>&gt;&gt;</code> vs <code>&gt;&gt;&gt;</code></td><td>arithmetic shift keeps the sign; logical shift fills with 0</td></tr>
+<tr><td><code>Integer.bitCount</code>, <code>Long.numberOfTrailingZeros</code></td><td>built-in popcount and lowest bit index</td></tr>
+</tbody>
+</table>
+{{code:T07}}
+
+<h2>Backtracking</h2>
+<p>Build a solution one choice at a time; when a partial solution can't succeed, undo the last choice and try the next one. Pattern: <strong>choose → explore → un-choose</strong>. Prune early (skip a queen square that is attacked) to cut the search. Typical problems: permutations (n!), subsets (2ⁿ), combinations, N-Queens, Sudoku, word search, rat in a maze. For subsets you can also loop over bitmasks (above).</p>
+{{code:T08}}
+<div class="say"><p>"Backtracking is DFS over the tree of choices. Its cost is the number of nodes in that tree: n! leaves for permutations, 2ⁿ for subsets, so it's only for small n, and pruning is what makes it fast in practice."</p></div>
+</section>

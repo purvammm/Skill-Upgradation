@@ -1,0 +1,141 @@
+<section class="chapter" id="sql">
+<h1><span class="num">7</span>SQL, DBMS and PL/SQL</h1>
+<p class="lede">SQL was the most consistent topic: about 21 of 30 detailed interview reports include it, often on paper, sometimes 5–6 queries in a row, and twice as a three-step chain (2nd highest → N-th with <code>DENSE_RANK</code> → join to another table).{{r:1y06ckg,1yas146,1yderem}} Every query below was run on the sample tables; the result tables are the real output.</p>
+
+<div class="card soft keep">
+<h3>The sample tables</h3>
+<div class="grid2 small">
+<div>
+<p><strong>employee</strong> (id, name, gender, salary, dept_id, manager_id)<br>
+1 Asha F 90000 1 –&nbsp;· 2 Ravi M 75000 1 1&nbsp;· 3 Neha F 75000 1 1&nbsp;· 4 Karan M 60000 1 2&nbsp;· 5 Meera F 82000 2 1&nbsp;· 6 Vikram M 50000 2 5&nbsp;· 7 Pooja F 50000 2 5&nbsp;· 8 Arjun M 45000 3 1&nbsp;· 9 Sara F 95000 2 5&nbsp;· 10 Dev M 40000 – 8</p>
+<p><strong>department</strong> (id, name): 1 Engineering · 2 Sales · 3 HR · 4 Legal (no staff)</p>
+</div>
+<div>
+<p><strong>orders</strong> (id, customer_id, emp_id, amount, order_date)<br>
+1 1 5 1200 11-01&nbsp;· 2 2 6 800 11-02&nbsp;· 3 1 5 1500 11-03&nbsp;· 4 3 9 1500 11-03&nbsp;· 5 2 7 300 11-05&nbsp;· 6 4 9 2200 11-06</p>
+<p><strong>customer</strong> (id, first_name, last_name): 1 Rahul Shah · 2 Anita Desai · 3 Imran Khan · 4 Divya Patel · 5 Kiran Rao</p>
+<p><strong>signup</strong> (id, email): 1 a@x · 2 b@x · 3 a@x · 4 c@x · 5 b@x</p>
+</div>
+</div>
+</div>
+
+<h2>N-th highest: three ways, then ranking <span class="tag must">Must</span></h2>
+{{sql:S01}}
+{{sql:S02}}
+{{sql:S03}}
+{{sql:S04}}
+<div class="callout keep"><p><strong>"Which is faster?"</strong> (asked after S01/S02).{{r:1yderem}} With an index on <code>salary</code>, <code>MAX</code> and <code>ORDER BY … LIMIT</code> read just the end of the index. <code>OFFSET n</code> still walks n rows, so it gets slower for large n. The window version sorts the whole table but answers any N, ties included, and also works per group. Say that the real answer is "check <code>EXPLAIN</code>".</p></div>
+
+<h2>Per group <span class="tag must">Must</span></h2>
+{{sql:S05}}
+{{sql:S06}}
+{{sql:S07}}
+{{sql:S08}}
+
+<h2>Joins <span class="tag must">Must</span></h2>
+<div class="card keep">
+<table class="compact">
+<thead><tr><th>Join</th><th>Returns</th><th>Here: employee e ⋈ department d ON e.dept_id = d.id</th></tr></thead>
+<tbody>
+<tr><td>INNER</td><td>Only matching pairs</td><td>9 rows (Dev has no dept; Legal has no staff)</td></tr>
+<tr><td>LEFT</td><td>All left rows; NULLs where no match</td><td>10 rows (Dev with NULL dept)</td></tr>
+<tr><td>RIGHT</td><td>All right rows</td><td>10 rows (Legal with NULL employee)</td></tr>
+<tr><td>FULL OUTER</td><td>All rows of both</td><td>11 rows. MySQL has no FULL JOIN: LEFT UNION RIGHT</td></tr>
+<tr><td>CROSS</td><td>Every pair</td><td>10 × 4 = 40 rows</td></tr>
+<tr><td>SELF</td><td>A table joined to itself</td><td>Employee ⋈ manager (S10)</td></tr>
+</tbody>
+</table>
+<p class="small">A candidate who mixed up INNER and LEFT JOIN felt it hurt him.{{r:1yderem}} Remember: a condition on the right table in <code>WHERE</code> turns a LEFT JOIN back into an INNER JOIN; put it in <code>ON</code> to keep the unmatched rows.</p>
+</div>
+{{sql:S09}}
+{{sql:S10}}
+{{sql:S11}}
+{{sql:S12}}
+{{sql:S13}}
+
+<h2>Aggregates, running totals, duplicates</h2>
+{{sql:S14}}
+{{sql:S15}}
+{{sql:S16}}
+{{sql:S17}}
+
+<div class="grid2">
+<div class="card keep">
+<h3>Order a query runs in</h3>
+<p><code>FROM / JOIN → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT</code>. That is why a <code>SELECT</code> alias can't be used in <code>WHERE</code> (it doesn't exist yet) but can in <code>ORDER BY</code>, and why window functions can't go in <code>WHERE</code> (wrap them in a subquery, as in S03).</p>
+<h3>NULL rules</h3>
+<p><code>NULL = NULL</code> is unknown, not true: use <code>IS NULL</code>. Aggregates skip NULLs, except <code>COUNT(*)</code>. <code>NOT IN (…, NULL)</code> returns nothing. <code>COALESCE(a, b, c)</code> gives the first non-null.{{r:1yderem}}</p>
+</div>
+<div class="card keep">
+<h3>DELETE vs TRUNCATE vs DROP <span class="tag must">Must</span></h3>
+<table class="compact">
+<tbody>
+<tr><td><strong>DELETE</strong></td><td>DML; removes rows, <code>WHERE</code> allowed, row by row, fires triggers, can roll back.</td></tr>
+<tr><td><strong>TRUNCATE</strong></td><td>DDL; removes all rows quickly by deallocating pages, no <code>WHERE</code>, resets identity; no row triggers. Auto-commits in Oracle and MySQL (PostgreSQL can roll it back).</td></tr>
+<tr><td><strong>DROP</strong></td><td>DDL; removes the table itself: structure, data, indexes.</td></tr>
+</tbody>
+</table>
+<p class="small">Asked in Hyderabad on 3 Dec.{{r:1yc1j5v}}</p>
+</div>
+</div>
+
+<h2>DBMS theory</h2>
+<div class="cols2">
+<div class="qa star"><div class="q"><span class="qn">Q01</span>Normalisation: 1NF, 2NF, 3NF, BCNF <span class="tag must">Must</span></div><div class="a"><p>Goal: no update, insert or delete anomalies. <strong>1NF</strong>: atomic values, no repeating groups. <strong>2NF</strong>: 1NF and no non-key column depends on <em>part</em> of a composite key (in <code>(student_id, course_id) → student_name</code>, the name depends only on student_id: move it out). <strong>3NF</strong>: 2NF and no non-key column depends on another non-key column (<code>emp → dept_id → dept_name</code>: move dept_name to department). <strong>BCNF</strong>: for every dependency X → Y, X is a superkey. Example that is 3NF but not BCNF: (student, course, teacher) where each teacher teaches one course, so teacher → course but teacher is not a key.{{r:1y6x0si,1ycm6mx,1yc1j5v}}</p></div></div>
+<div class="qa star"><div class="q"><span class="qn">Q02</span>ACID <span class="tag must">Must</span></div><div class="a"><p><strong>Atomicity</strong>: all or nothing (undo log). <strong>Consistency</strong>: constraints hold before and after. <strong>Isolation</strong>: concurrent transactions don't see each other's half-done work. <strong>Durability</strong>: once committed, it survives a crash (redo/write-ahead log). Example: a bank transfer debit and credit.{{r:1xze28h,1y7k1t6,1ybqyu9}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">Q03</span>Isolation levels and anomalies</div><div class="a"><p>Dirty read (see uncommitted data), non-repeatable read (same row changes between reads), phantom (new rows appear). READ UNCOMMITTED allows all three; READ COMMITTED stops dirty reads (Oracle and PostgreSQL default); REPEATABLE READ also stops non-repeatable reads (MySQL InnoDB default); SERIALIZABLE stops all.</p></div></div>
+<div class="qa star"><div class="q"><span class="qn">Q04</span>Indexes, B-tree, clustered vs non-clustered</div><div class="a"><p>An index is a sorted structure (a B+ tree: balanced, many keys per node, leaves linked) that turns a full scan into O(log n) lookups and range scans, at the cost of slower writes and extra space. Clustered: the table rows are stored in index order (one per table; the InnoDB primary key). Non-clustered: a separate structure pointing to rows. Index columns used in WHERE, JOIN and ORDER BY with high selectivity; not every column.{{r:1xze28h,1y7lkpr,1ybovqs}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">Q05</span>Keys</div><div class="a"><p>Super key (any set that identifies a row), candidate key (a minimal super key), primary key (the chosen candidate; not null), alternate key, composite key (several columns), foreign key (references another table's key; enforces referential integrity, e.g. <code>employee.dept_id → department.id</code>).{{r:1ycgph0}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">Q06</span>SQL vs NoSQL</div><div class="a"><p>SQL: fixed schema, joins, ACID, scales up (and out with effort). NoSQL: document (MongoDB), key-value (Redis), column (Cassandra), graph (Neo4j); flexible schema, built to scale out, often eventual consistency. Choose by data shape and consistency needs.{{r:1ycgph0}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">Q07</span>Two users book the same seat</div><div class="a"><p>Make the database refuse the second one: a unique constraint on (show_id, seat_no) on the booking table, or <code>SELECT … FOR UPDATE</code> on the seat row inside a transaction, or optimistic locking with a version column (<code>@Version</code> in JPA). With several app servers, a short seat hold with expiry (e.g. in Redis) before payment.{{r:1ydbkvj,1yc33tk}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">Q08</span>Views, stored procedures, triggers</div><div class="a"><p>A view is a saved query (a virtual table); a materialised view stores its result. Procedures and functions run logic in the database. A trigger runs automatically on INSERT, UPDATE or DELETE (audit columns, history tables).</p></div></div>
+</div>
+
+<h2>PL/SQL (you taught it)</h2>
+<div class="grid2">
+<pre class="plain">-- Procedure: does work, OUT parameters, called with EXEC
+CREATE OR REPLACE PROCEDURE raise_salary(
+    p_emp_id IN NUMBER, p_pct IN NUMBER) AS
+BEGIN
+  UPDATE employee
+     SET salary = salary * (1 + p_pct / 100)
+   WHERE id = p_emp_id;
+  IF SQL%ROWCOUNT = 0 THEN
+    RAISE_APPLICATION_ERROR(-20001, 'No such employee');
+  END IF;
+END;
+/
+-- Function: returns a value, usable inside SELECT
+CREATE OR REPLACE FUNCTION annual(p_id NUMBER)
+RETURN NUMBER AS
+  v_sal employee.salary%TYPE;
+BEGIN
+  SELECT salary INTO v_sal FROM employee WHERE id = p_id;
+  RETURN v_sal * 12;
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN RETURN NULL;
+END;
+/</pre>
+<pre class="plain">-- Explicit cursor with a FOR loop (opens, fetches, closes)
+BEGIN
+  FOR r IN (SELECT name, salary FROM employee
+             WHERE dept_id = 1) LOOP
+    DBMS_OUTPUT.PUT_LINE(r.name || ' ' || r.salary);
+  END LOOP;
+END;
+/
+-- Row trigger: audit every salary change
+CREATE OR REPLACE TRIGGER trg_sal_audit
+AFTER UPDATE OF salary ON employee
+FOR EACH ROW
+BEGIN
+  INSERT INTO salary_audit(emp_id, old_sal, new_sal, changed_on)
+  VALUES (:OLD.id, :OLD.salary, :NEW.salary, SYSDATE);
+END;
+/
+-- Implicit cursor attributes: SQL%ROWCOUNT, SQL%FOUND
+-- Common exceptions: NO_DATA_FOUND, TOO_MANY_ROWS,
+-- ZERO_DIVIDE, DUP_VAL_ON_INDEX</pre>
+</div>
+<p class="small">Procedure vs function: a function must return a value and can be used in SQL if it has no side effects; a procedure needn't return anything and is called as a statement. Oracle syntax; the PL/SQL blocks above are not run by this build (only the SQL queries are).</p>
+</section>

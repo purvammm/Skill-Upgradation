@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+/*FONTS*/
+/*CSS*/
+</style>
+</head>
+<body>
+<div class="toolbar screen-only">
+  <!--TOOLBAR-->
+  <span class="sp"></span>
+  <span id="tickcount"></span>
+  <button type="button" id="hidecode">Hide code</button>
+  <button type="button" onclick="window.print()">Print</button>
+</div>
+<main>
+<!--BODY-->
+</main>
+<script>
+(function () {
+  var KEY = "__STORE_KEY__";
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { saved = {}; }
+  var boxes = document.querySelectorAll("input[type=checkbox][data-k]");
+  function count() {
+    var done = 0;
+    boxes.forEach(function (b) { if (b.checked) done++; });
+    var el = document.getElementById("tickcount");
+    if (el) el.textContent = done + " / " + boxes.length + " ticked";
+  }
+  boxes.forEach(function (b) {
+    if (saved[b.dataset.k]) b.checked = true;
+    b.addEventListener("change", function () {
+      saved[b.dataset.k] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+      count();
+    });
+  });
+  count();
+  var hide = false, btn = document.getElementById("hidecode");
+  if (btn) btn.addEventListener("click", function () {
+    hide = !hide;
+    document.querySelectorAll("figure.code").forEach(function (f) { f.style.display = hide ? "none" : ""; });
+    btn.textContent = hide ? "Show code" : "Hide code";
+  });
+})();
+</script>
+</body>
+</html>

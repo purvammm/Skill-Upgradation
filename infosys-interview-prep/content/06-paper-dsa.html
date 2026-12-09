@@ -1,0 +1,150 @@
+<section class="chapter" id="paper">
+<h1><span class="num">4b</span>DSA on paper</h1>
+<p class="lede">After the Wingspan problem, many interviewers wrote a DSA problem on a sheet and asked for the approach, pseudocode or real code, often with a dry run. These are the ones reported, most frequent first. Write each one by hand at least once.</p>
+
+<div class="callout keep">
+<p><strong>How to answer a paper question.</strong> (1) Repeat the problem and ask one clarifying question (duplicates? negatives? empty input?). (2) Give the brute force and its cost in one sentence. (3) Give the better idea and why it works. (4) Write the code neatly, with names. (5) Dry-run on a tiny example until the algorithm ends: a candidate who stopped Dijkstra early was marked down for it.{{r:1y7j5kj}}</p>
+</div>
+
+<table class="compact keep">
+<thead><tr><th>Card</th><th>Question</th><th class="n">Reports</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>D08</td><td>Dijkstra / shortest path from node 0</td><td class="n">5</td><td>On-campus, Hyderabad, Chennai, KIET{{r:1y7j5kj,1yasm8o,1ycgjbl}}</td></tr>
+<tr><td>D11</td><td>Quick sort / merge sort: explain, cost, code</td><td class="n">5</td><td>Galgotias, KIET, Pune L2{{r:1xze28h,1yd6xlp}}</td></tr>
+<tr><td>D06</td><td>Merge two BSTs</td><td class="n">3</td><td>KIET, 20 Nov, 3 Dec, 4 Dec{{r:1y1r2wx,1yc1avu,1ycsu4h}}</td></tr>
+<tr><td>D01</td><td>Queue using two stacks</td><td class="n">2</td><td>KIET{{r:1y1r2wx,1yc1avu}}</td></tr>
+<tr><td>D07</td><td>Subarrays with product &lt; K</td><td class="n">2</td><td>KIET{{r:1yc1avu,1ycsu4h}}</td></tr>
+<tr><td>D04, D05</td><td>Linked list: k-th from end, reverse, cycle start</td><td class="n">2 + 1 + 2</td><td>Several{{r:1xz9wlc,1ybtbnv,1xze28h}}</td></tr>
+<tr><td>D15, D16</td><td>Graph cycle; BFS vs DFS</td><td class="n">2 + 2</td><td>{{r:1ye7ecn,1yd6xlp}}</td></tr>
+<tr><td>D03</td><td>Minimum in a rotated sorted array</td><td class="n">1</td><td>Pune, 26 Nov{{r:1y69wk4}}</td></tr>
+<tr><td>D02, D09, D10, D12–D14</td><td>Stack via linked list, LRU cache, second largest, first unique char, heap insertion, max product subarray, Roman numerals</td><td class="n">1 each</td><td>{{r:1y6x0si,1ybxyvg,1yb5hah,1y5r8pa,1ydcrz1}}</td></tr>
+</tbody>
+</table>
+
+<div class="prob">
+<h3><span class="pid">D08</span>Dijkstra <span class="tag must">Must</span></h3>
+<dl>
+<dt>Say</dt><dd>"Shortest paths from one source when every weight is non-negative. Keep a min-heap of (distance, node). Pop the closest node; its distance is final; relax its edges. O((V + E) log V). With negative edges use Bellman-Ford; with all weights equal, plain BFS."</dd>
+<dt>Dry run</dt><dd>Edges 0–1 (4), 0–2 (1), 2–1 (2), 1–3 (5). Pop 0: dist 1 = 4, dist 2 = 1. Pop 2 (1): via 2, node 1 = 3. Pop 1 (3): node 3 = 8. Pop the stale (1, 4) entry and skip it. Pop 3 (8). Answer [0, 3, 1, 8].</dd>
+<dt>Why it works</dt><dd>When the closest unfinished node is popped, any other path to it would pass through a node that is at least as far, and weights can't be negative.</dd>
+</dl>
+{{code:D08}}
+</div>
+
+<div class="prob">
+<h3><span class="pid">D11</span>Quick sort and merge sort <span class="tag must">Must</span></h3>
+<table class="compact">
+<thead><tr><th></th><th>Best / average</th><th>Worst</th><th>Space</th><th>Stable</th><th>Used by Java</th></tr></thead>
+<tbody>
+<tr><td>Quick sort</td><td>O(n log n)</td><td>O(n²) (bad pivots, e.g. sorted input with a last-element pivot)</td><td>O(log n) stack</td><td>No</td><td><code>Arrays.sort(int[])</code>: dual-pivot quicksort</td></tr>
+<tr><td>Merge sort</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td><td>Yes</td><td><code>Arrays.sort(Object[])</code>, <code>Collections.sort</code>: TimSort (merge-based)</td></tr>
+</tbody>
+</table>
+{{code:D11}}
+</div>
+
+<div class="prob">
+<h3><span class="pid">D06</span>Merge two BSTs <span class="tag must">Must</span></h3>
+<dl>
+<dt>Say</dt><dd>"In-order traversal of a BST is sorted. Get both sorted lists in O(n + m), merge them like merge sort, then build a balanced BST by making the middle element the root, recursively. O(n + m) time and space."</dd>
+<dt>Follow-up</dt><dd>"Without extra lists?" Convert each BST to a sorted doubly linked list in place, merge the lists, rebuild: O(n + m) time, O(h) stack. Or two iterative in-order iterators (stacks) to print the merged order in O(h1 + h2) space.</dd>
+</dl>
+{{code:D06}}
+</div>
+
+<div class="grid2">
+<div class="prob">
+<h3><span class="pid">D01</span>Queue with two stacks <span class="tag must">Must</span></h3>
+<dl><dt>Say</dt><dd>"Push to <em>in</em>. To pop, if <em>out</em> is empty pour all of <em>in</em> into it, which reverses the order. Each element moves once: amortised O(1)."</dd></dl>
+{{code:D01}}
+</div>
+<div class="prob">
+<h3><span class="pid">D03</span>Minimum of a rotated sorted array <span class="tag must">Must</span></h3>
+<dl><dt>Say</dt><dd>"Binary search against the right end: if <code>a[mid] &gt; a[hi]</code> the drop is to the right of mid, otherwise mid or left. O(log n)." With duplicates (LC 154) add: if equal, <code>hi--</code>.</dd></dl>
+{{code:D03}}
+</div>
+</div>
+
+<div class="prob">
+<h3><span class="pid">D07</span>Subarrays with product less than K <span class="tag must">Must</span></h3>
+<dl>
+<dt>Say</dt><dd>"All numbers are positive, so the product only grows as the window grows. For each right end, shrink from the left until the product is below k; then every subarray ending at right and starting in [left, right] works: right − left + 1 of them. O(n)."</dd>
+<dt>Dry run</dt><dd><code>[10, 5, 2, 6], k = 100</code>: windows add 1, 2, 2 (after dropping 10), 3 → 8.</dd>
+</dl>
+{{code:D07}}
+</div>
+
+<div class="grid2">
+<div class="prob">
+<h3><span class="pid">D04</span>Linked list: k-th from end, reverse <span class="tag must">Must</span></h3>
+{{code:D04}}
+</div>
+<div class="prob">
+<h3><span class="pid">D05</span>Cycle and its start (Floyd) <span class="tag must">Must</span></h3>
+<dl><dt>Why</dt><dd>If the head-to-start distance is a and they meet b steps into the cycle of length c, then 2(a + b) = a + b + n·c, so a = n·c − b: walking a from the head and from the meeting point lands both on the start.</dd></dl>
+{{code:D05}}
+</div>
+</div>
+
+<div class="grid2">
+<div class="prob">
+<h3><span class="pid">D02</span>Stack with a linked list <span class="tag should">Should</span></h3>
+{{code:D02}}
+</div>
+<div class="prob">
+<h3><span class="pid">D12</span>Heap insertion <span class="tag should">Should</span></h3>
+<dl><dt>Say</dt><dd>"Array-based complete tree: children of i are 2i+1 and 2i+2. Insert at the end and sift up; remove the root by moving the last element to the top and sifting down. Both O(log n); building a heap from n items is O(n)."</dd></dl>
+{{code:D12}}
+</div>
+</div>
+
+<div class="prob">
+<h3><span class="pid">D09</span>LRU cache <span class="tag should">Should</span></h3>
+<dl><dt>Say</dt><dd>"HashMap for O(1) lookup plus a doubly linked list for order: on get, move the node to the front; on put over capacity, drop the tail. In Java, <code>LinkedHashMap</code> with <code>accessOrder = true</code> and <code>removeEldestEntry</code> does exactly that."</dd></dl>
+{{code:D09}}
+</div>
+
+<div class="grid2">
+<div class="prob">
+<h3><span class="pid">D10</span>Second largest, first unique character, single number <span class="tag should">Should</span></h3>
+{{code:D10}}
+</div>
+<div class="prob">
+<h3><span class="pid">D13</span>Maximum product subarray <span class="tag should">Should</span></h3>
+<dl><dt>Say</dt><dd>"Like Kadane, but keep both the max and the min product ending here, because a negative number turns the min into the max."</dd></dl>
+{{code:D13}}
+</div>
+</div>
+
+<div class="grid2">
+<div class="prob">
+<h3><span class="pid">D14</span>Roman to integer <span class="tag also">Also</span></h3>
+{{code:D14}}
+</div>
+<div class="prob">
+<h3><span class="pid">D15</span>Cycle in an undirected graph <span class="tag should">Should</span></h3>
+<dl><dt>Say</dt><dd>"Union-Find, or DFS that finds a visited neighbour other than the parent. For a <em>directed</em> graph: DFS with three colours (a back edge to a grey node), or Kahn's topological sort leaving nodes unprocessed."</dd></dl>
+{{code:D15}}
+</div>
+</div>
+
+<div class="prob">
+<h3><span class="pid">D16</span>BFS on a grid, and BFS vs DFS <span class="tag should">Should</span></h3>
+<dl><dt>Say</dt><dd>"BFS uses a queue and visits by distance, so it gives shortest paths when every step costs 1. DFS uses a stack or recursion and goes deep first: good for connectivity, cycle detection, topological order. Both O(V + E)."</dd></dl>
+{{code:D16}}
+</div>
+
+<h2>Costs to quote without thinking</h2>
+<table class="compact keep">
+<thead><tr><th>Structure</th><th>Get / search</th><th>Insert / delete</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>ArrayList</code></td><td>get(i) O(1); contains O(n)</td><td>add at end amortised O(1); middle O(n)</td><td>Grows by 1.5×; default capacity 10 on first add</td></tr>
+<tr><td><code>LinkedList</code></td><td>get(i) O(n)</td><td>O(1) at the ends or at an iterator</td><td>Also a <code>Deque</code></td></tr>
+<tr><td><code>HashMap</code> / <code>HashSet</code></td><td>O(1) average, O(log n) worst in a treeified bucket</td><td>O(1) average</td><td>No order; one null key</td></tr>
+<tr><td><code>LinkedHashMap</code></td><td>O(1)</td><td>O(1)</td><td>Insertion or access order</td></tr>
+<tr><td><code>TreeMap</code> / <code>TreeSet</code></td><td>O(log n)</td><td>O(log n)</td><td>Red-black tree; sorted; floor/ceiling</td></tr>
+<tr><td><code>PriorityQueue</code></td><td>peek O(1)</td><td>offer/poll O(log n); remove(Object) O(n)</td><td>Binary min-heap by default</td></tr>
+<tr><td><code>ArrayDeque</code></td><td>ends O(1)</td><td>ends O(1)</td><td>Use it as a stack and a queue (faster than <code>Stack</code>)</td></tr>
+</tbody>
+</table>
+</section>

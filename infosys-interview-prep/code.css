@@ -1,0 +1,12 @@
+/* Light syntax colours that stay readable in greyscale print. Overrides pygments "default". */
+.hl { color: #1b1f24; }
+.hl .c, .hl .c1, .hl .cm, .hl .cs { color: #5f6b78; font-style: italic; }
+.hl .k, .hl .kd, .hl .kn, .hl .kr, .hl .kc, .hl .kt { color: #0b4a9e; font-weight: 700; }
+.hl .nf, .hl .fm { color: #7a2d91; font-weight: 700; }
+.hl .nc { color: #0f6b4b; font-weight: 700; }
+.hl .s, .hl .s1, .hl .s2, .hl .sc { color: #9a4a00; }
+.hl .mi, .hl .mf, .hl .m, .hl .il { color: #9a1d4a; }
+.hl .o, .hl .ow, .hl .p { color: #2b2f36; font-weight: 400; }
+.hl .na, .hl .nd { color: #6b4e00; }
+.hl .nb, .hl .bp { color: #1b1f24; }
+.hl .err { border: 0; }

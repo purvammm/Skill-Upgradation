@@ -1,0 +1,48 @@
+<section class="chapter" id="cs">
+<h1><span class="num">8</span>Operating systems and computer networks</h1>
+<p class="lede">OS and CN came up in a minority of interviews, sometimes even when they weren't on the resume, and candidates who couldn't answer them said so in their posts.{{r:1yasm8o,1yas146}} Aim for two clear sentences and one example per answer.</p>
+
+<h2>Operating systems</h2>
+<div class="cols2">
+<div class="qa star"><div class="q"><span class="qn">O01</span>Process vs thread <span class="tag must">Must</span></div><div class="a"><p>A process is a running program with its own address space, files and resources; a thread is a path of execution inside a process, sharing its memory but with its own stack and registers. Threads are cheaper to create and switch, but a bug in one can corrupt the shared memory. A JVM is one process with many threads.{{r:1y06ckg,1yd6xlp}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">O02</span>Context switch</div><div class="a"><p>The OS saves the running process's or thread's state (registers, program counter; for a process also the memory map) and loads another's. Pure overhead, so too many runnable threads slow everything down.{{r:1ye7ecn}}</p></div></div>
+<div class="qa star"><div class="q"><span class="qn">O03</span>Deadlock: conditions and handling <span class="tag must">Must</span></div><div class="a"><p>All four must hold: <strong>mutual exclusion</strong>, <strong>hold and wait</strong>, <strong>no preemption</strong>, <strong>circular wait</strong>. Prevention breaks one (e.g. a global lock order breaks circular wait). Avoidance: the Banker's algorithm grants a request only if the system stays in a safe state. Detection: find a cycle in the wait-for graph, then kill or roll back a process.{{r:1yb5hah,1ye7ecn}}</p></div></div>
+<div class="qa star"><div class="q"><span class="qn">O04</span>Semaphore vs mutex</div><div class="a"><p>A mutex is a lock with an owner: one thread at a time, and only the owner unlocks. A counting semaphore holds N permits (<code>wait/P</code> takes one, <code>signal/V</code> returns one) and limits how many threads enter, e.g. a pool of 5 DB connections; a binary semaphore is like a mutex without ownership. Java: <code>ReentrantLock</code>, <code>java.util.concurrent.Semaphore</code>.{{r:1y06ckg}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">O05</span>CPU scheduling</div><div class="a"><p>FCFS (simple; short jobs wait behind long ones), SJF/SRTF (best average waiting time; needs burst estimates; can starve long jobs), Priority (starvation, fixed by ageing), Round Robin (time quantum; fair and responsive; a quantum too small means too many context switches), multilevel feedback queues (what real OSes approximate).{{r:1ye7ecn,1ybqyu9}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">O06</span>Paging, page fault, virtual memory</div><div class="a"><p>Virtual memory gives each process its own address space, split into pages mapped to physical frames by a page table (cached in the TLB). A page fault happens when the page isn't in RAM: the OS loads it from disk, evicting another (LRU, FIFO, Optimal). Programs can be larger than RAM, and processes are isolated.{{r:1ye7ecn}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">O07</span>Thrashing</div><div class="a"><p>Too many processes for the RAM: the system spends its time swapping pages instead of working, and CPU use collapses. Fix by running fewer processes (lower the degree of multiprogramming), adding RAM, or giving each process its working set.{{r:1ybqyu9}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">O08</span>Critical section, race condition</div><div class="a"><p>A critical section touches shared data and must run one thread at a time. A solution needs mutual exclusion, progress and bounded waiting. Race condition: the result depends on timing (two threads incrementing one counter).{{r:1y7lkpr}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">O09</span>Kernel vs user mode; system call</div><div class="a"><p>User code can't touch hardware directly; a system call (<code>read</code>, <code>fork</code>) traps into kernel mode, which does the privileged work and returns.</p></div></div>
+<div class="qa"><div class="q"><span class="qn">O10</span>Starvation vs deadlock</div><div class="a"><p>Deadlock: a set of processes wait on each other forever. Starvation: one process waits indefinitely because others keep getting priority; ageing fixes it.</p></div></div>
+</div>
+
+<h2>Computer networks</h2>
+<div class="card keep">
+<h3>OSI and TCP/IP <span class="tag must">Must</span>{{r:1ybqyu9,1ybovqs}}</h3>
+<table class="compact">
+<thead><tr><th>OSI layer</th><th>Job</th><th>Examples</th><th>TCP/IP</th></tr></thead>
+<tbody>
+<tr><td>7 Application</td><td>What the user's program speaks</td><td>HTTP, DNS, SMTP, FTP</td><td rowspan="3">Application</td></tr>
+<tr><td>6 Presentation</td><td>Format, encryption, compression</td><td>TLS, JSON/encoding</td></tr>
+<tr><td>5 Session</td><td>Open, keep, close a conversation</td><td>Sessions, RPC</td></tr>
+<tr><td>4 Transport</td><td>Process to process; ports</td><td>TCP, UDP</td><td>Transport</td></tr>
+<tr><td>3 Network</td><td>Host to host across networks; routing</td><td>IP, ICMP; routers</td><td>Internet</td></tr>
+<tr><td>2 Data link</td><td>Frames on one link; MAC addresses</td><td>Ethernet, Wi-Fi; switches</td><td rowspan="2">Link</td></tr>
+<tr><td>1 Physical</td><td>Bits on the wire</td><td>Cables, radio</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="cols2">
+<div class="qa star"><div class="q"><span class="qn">N01</span>TCP vs UDP <span class="tag must">Must</span></div><div class="a"><p>TCP: connection (3-way handshake), reliable, ordered, flow and congestion control; HTTP/1.1 and HTTP/2, databases, email. UDP: no connection, no guarantees, low overhead; DNS lookups, video calls, games, and QUIC (HTTP/3) builds reliability on top of it.{{r:1ybqyu9,1y91e99}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">N02</span>3-way handshake</div><div class="a"><p>Client SYN (seq x) → server SYN-ACK (seq y, ack x+1) → client ACK (ack y+1). Closing uses FIN/ACK in both directions.</p></div></div>
+<div class="qa star"><div class="q"><span class="qn">N03</span>What happens when you type a URL? <span class="tag must">Must</span></div><div class="a"><p>DNS resolves the name (browser cache → OS → resolver → root → TLD → authoritative). TCP connection to the IP on port 443; TLS handshake (certificate check, key exchange). HTTP request; the server (load balancer → app → DB) responds; the browser parses HTML, fetches CSS/JS/images, builds the DOM and renders.</p></div></div>
+<div class="qa"><div class="q"><span class="qn">N04</span>DNS <span class="tag must">Must</span></div><div class="a"><p>The internet's phone book: names to IPs. Records: A (IPv4), AAAA (IPv6), CNAME (alias), MX (mail), NS. Mostly UDP port 53; answers are cached for their TTL.{{r:1ybtbnv}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">N05</span>IP address, subnet, NAT <span class="tag must">Must</span></div><div class="a"><p>An IPv4 address is 32 bits (<code>192.168.1.10</code>); <code>/24</code> means the first 24 bits are the network, leaving 254 usable hosts. Private ranges: 10/8, 172.16/12, 192.168/16. NAT lets many private hosts share one public IP by rewriting addresses and ports at the router. IPv6 is 128 bits.{{r:1ybtbnv,1ybqyu9}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">N06</span>HTTP vs HTTPS</div><div class="a"><p>HTTPS is HTTP over TLS: the server proves its identity with a certificate signed by a trusted CA, then both sides agree a symmetric key (asymmetric crypto only for the handshake). Gives confidentiality, integrity and authentication. Port 443 instead of 80.{{r:1ybqyu9}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">N07</span>Firewall, ACL, DDoS</div><div class="a"><p>A firewall filters traffic by rules (IP, port, protocol, state); an ACL is the ordered rule list on a router or cloud security group. DDoS: many machines flood a target; mitigate with rate limiting, a CDN or scrubbing service, autoscaling, and blocking at the edge.{{r:1ybqyu9,1ydbkvj}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">N08</span>Cookies, sessions, localStorage vs sessionStorage</div><div class="a"><p>A cookie is sent with every request to its domain (HttpOnly, Secure, SameSite flags). A server session stores state on the server, keyed by a session-id cookie. <code>localStorage</code> persists until cleared; <code>sessionStorage</code> ends when the tab closes; neither is sent automatically, and both are readable by page scripts.{{r:1y86jqk}}</p></div></div>
+<div class="qa"><div class="q"><span class="qn">N09</span>Switch vs router; MAC vs IP</div><div class="a"><p>A switch forwards frames inside one network by MAC address (layer 2); a router forwards packets between networks by IP (layer 3). ARP maps an IP to a MAC on the local network.</p></div></div>
+<div class="qa"><div class="q"><span class="qn">N10</span>Ports to know</div><div class="a"><p>HTTP 80, HTTPS 443, SSH 22, DNS 53, SMTP 25/587, MySQL 3306, PostgreSQL 5432, Oracle 1521, Tomcat/Spring Boot 8080, Eureka 8761, Angular dev server 4200.</p></div></div>
+</div>
+</section>

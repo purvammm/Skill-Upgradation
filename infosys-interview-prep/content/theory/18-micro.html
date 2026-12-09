@@ -1,0 +1,132 @@
+<section class="chapter" id="micro">
+<h1><span class="num">18</span>Microservices, Kafka, Docker and Kubernetes</h1>
+<p class="lede">Your Train Ticketing project has seven microservices, you taught Eureka and the API Gateway, and interviewers asked microservices vs monolith, "write API gateway code", Kafka partitions and offsets, and Docker. This chapter covers the architecture, its patterns and the tools.</p>
+
+<h2>Monolith vs microservices <span class="tag must">Must</span></h2>
+<table class="compact keep">
+<thead><tr><th></th><th>Monolith</th><th>Microservices</th></tr></thead>
+<tbody>
+<tr><td>Deployment</td><td>one unit; any change redeploys everything</td><td>each service deploys on its own</td></tr>
+<tr><td>Scaling</td><td>scale the whole app</td><td>scale only the busy service (search, not admin)</td></tr>
+<tr><td>Data</td><td>one shared database, joins and ACID transactions</td><td>a database per service; consistency across services is eventual</td></tr>
+<tr><td>Failure</td><td>a memory leak can take everything down</td><td>isolated, if you design for it (timeouts, circuit breakers)</td></tr>
+<tr><td>Technology</td><td>one stack</td><td>each team can choose</td></tr>
+<tr><td>Calls</td><td>in-process method calls: fast, reliable</td><td>network calls: slower, can fail, need retries and tracing</td></tr>
+<tr><td>Testing and debugging</td><td>simple</td><td>harder: contract tests, distributed tracing</td></tr>
+<tr><td>Fits</td><td>small teams, new products, unclear domains</td><td>large organisations, many teams, parts with very different load</td></tr>
+</tbody>
+</table>
+<p>A good default is a <strong>modular monolith</strong> (clear module boundaries, one deployable) that splits later along those boundaries. A "distributed monolith" (services that must be deployed together and share a database) has the costs of both.</p>
+<p><strong>Decomposition:</strong> split by <strong>business capability</strong> or DDD <strong>bounded context</strong> (Users, Trains, Seats, Bookings, Payments, Notifications), not by technical layer. Migrate a monolith with the <strong>strangler fig</strong> pattern: put a gateway in front and move one capability at a time to a new service.</p>
+
+<h2>The building blocks</h2>
+<pre class="diagram">                   ┌──────────────────────────── Config Server (Git-backed settings) ──┐
+Angular ─HTTPS─▶ API Gateway ──lb://BOOKING──▶ booking-service ──Feign──▶ seat-service   │
+                  │ auth, routing, CORS,          │  (own DB)        ╲         (own DB)     │
+                  │ rate limit                    │                   ╲──Kafka "booking-confirmed"──▶ notification-service
+                  ▼                               ▼                                     │
+           Service registry (Eureka) ◀── services register and send heartbeats ─────────┘
+           Tracing (Zipkin/Jaeger) · Metrics (Prometheus → Grafana) · Logs (ELK / Loki)</pre>
+<dl class="terms wide">
+<dt>Service discovery</dt><dd>Instances come and go and their IPs change, so services register with a registry (<strong>Eureka</strong>, Consul) and look each other up by name. Eureka clients send a heartbeat every 30 seconds and are evicted after about 90 seconds without one; clients cache the registry. <strong>Client-side</strong> discovery: the caller picks an instance (Spring Cloud LoadBalancer, round robin). <strong>Server-side</strong>: a load balancer or Kubernetes Service picks it.</dd>
+<dt>API gateway</dt><dd>The single entry point: routing by path, authentication (validate the JWT once), CORS, rate limiting, request/response rewriting, aggregation. Spring Cloud Gateway (reactive), Kong, AWS API Gateway. A route = id + URI + predicates (Path, Method, Header) + filters (StripPrefix, AddRequestHeader, CircuitBreaker, RequestRateLimiter). Backend-for-frontend (BFF): one gateway per client type.</dd>
+<dt>Config server</dt><dd>Spring Cloud Config serves properties from a Git repo; <code>@RefreshScope</code> + <code>/actuator/refresh</code> reload them without a restart. Secrets go in a vault, not Git. On Kubernetes, ConfigMaps and Secrets play this role.</dd>
+<dt>Inter-service calls</dt><dd>Synchronous (REST with OpenFeign/RestClient, gRPC) when the caller needs the answer now; asynchronous (events on Kafka/RabbitMQ) for side effects and to decouple services in time.</dd>
+</dl>
+
+<h2>Resilience patterns <span class="tag must">Must</span></h2>
+<p>In a chain of calls, one slow service can use up every caller's threads and bring the whole system down: a cascading failure.</p>
+<pre class="diagram">CLOSED ──failure rate over threshold (e.g. 50% of the last 10 calls)──▶ OPEN: fail fast, return the fallback
+   ▲                                                                       │ after a wait (e.g. 30 s)
+   └──────── trial calls succeed ──── HALF_OPEN: let a few calls through ◀─┘   (trial calls fail → OPEN again)</pre>
+<table class="compact keep">
+<tbody>
+<tr><td><strong>Timeout</strong></td><td>never wait forever on a remote call</td></tr>
+<tr><td><strong>Retry with backoff + jitter</strong></td><td>for transient errors only, on idempotent operations; exponential delays with randomness so clients don't retry in sync (a retry storm)</td></tr>
+<tr><td><strong>Circuit breaker</strong></td><td>stop calling a failing service for a while; return a fallback (cached data, a default, "try later")</td></tr>
+<tr><td><strong>Bulkhead</strong></td><td>separate thread pools or concurrency limits per dependency, so one slow dependency can't use every thread</td></tr>
+<tr><td><strong>Rate limiter</strong></td><td>cap the calls per second you make or accept</td></tr>
+<tr><td><strong>Fallback</strong></td><td>degrade gracefully</td></tr>
+</tbody>
+</table>
+<p>Resilience4j implements all of these (<code>@CircuitBreaker(name = "seats", fallbackMethod = "seatsFallback")</code>, <code>@Retry</code>, <code>@Bulkhead</code>, <code>@TimeLimiter</code>, <code>@RateLimiter</code>). Netflix Hystrix is in maintenance mode.</p>
+
+<h2>Data across services</h2>
+<ul>
+<li><strong>Database per service:</strong> each service owns its tables; others go through its API or its events. This keeps services independent, but you lose cross-service joins and transactions.</li>
+<li><strong>Queries spanning services:</strong> API composition (the gateway or a service calls several and merges), or <strong>CQRS</strong>: a separate read model built from events (a "booking history" view).</li>
+<li><strong>Saga</strong> for a business transaction across services: a sequence of local transactions, each publishing an event or calling the next, with a <strong>compensating action</strong> for each step (release the seat if payment fails). <strong>Choreography:</strong> services react to each other's events, no central coordinator (simple, but the flow is hard to see). <strong>Orchestration:</strong> one orchestrator tells each service what to do (clear flow, one more component). Compensations must be idempotent. Two-phase commit (2PC) is avoided: it blocks and couples services.</li>
+<li><strong>Transactional outbox:</strong> writing to the database and publishing to Kafka are two systems, so one can fail after the other (the dual-write problem). Instead, write the event into an <code>outbox</code> table in the same local transaction as the data, and let a relay (polling or CDC with Debezium) publish it.</li>
+<li><strong>Idempotent consumers:</strong> messages can be delivered twice, so record processed message ids or make the update naturally idempotent.</li>
+<li><strong>Event sourcing:</strong> store the sequence of events as the source of truth and derive current state from it (audit-heavy domains).</li>
+</ul>
+
+<h2>Observability</h2>
+<p><strong>Logs</strong> (structured JSON with a trace id, shipped to ELK or Loki), <strong>metrics</strong> (Micrometer → Prometheus → Grafana; RED: rate, errors, duration), <strong>traces</strong> (a trace id passed in the <code>traceparent</code> header across every hop, each hop a span; Micrometer Tracing + OpenTelemetry → Zipkin, Jaeger or Tempo). Health checks through Actuator feed Kubernetes probes. Alert on user-visible symptoms (error rate, latency), not on every CPU spike.</p>
+
+<h2>Kafka <span class="tag must">Must</span></h2>
+<dl class="terms wide">
+<dt>What it is</dt><dd>A distributed, durable, append-only log for events. Producers write, consumers read at their own pace, and messages stay for the retention period (days) whether or not they were read, so they can be replayed.</dd>
+<dt>Broker, cluster</dt><dd>A Kafka server; several form a cluster. Metadata is managed by KRaft (ZooKeeper was removed in Kafka 4.0).</dd>
+<dt>Topic</dt><dd>A named stream of messages ("booking-confirmed").</dd>
+<dt>Partition</dt><dd>A topic is split into partitions, each an ordered log on one broker (with replicas). <strong>Order is guaranteed only within a partition.</strong> Messages with the same <strong>key</strong> (booking id, user id) go to the same partition, so they stay in order. More partitions = more parallelism.</dd>
+<dt>Offset</dt><dd>The position of a message in its partition. Consumers <strong>commit</strong> the offset they've processed, so after a restart they resume there. Commit after processing for at-least-once delivery.</dd>
+<dt>Consumer group</dt><dd>Consumers sharing a group id split the partitions: each partition goes to exactly one consumer in the group. Extra consumers beyond the partition count sit idle, so the partition count limits parallelism. Different groups each get every message (notification and analytics both read "booking-confirmed").</dd>
+<dt>Replication</dt><dd>Each partition has a leader and followers (replication factor 3 is common); the in-sync replicas (ISR) keep up with the leader. <code>acks=all</code> waits until all ISRs have the message.</dd>
+<dt>Delivery semantics</dt><dd>At-most-once (commit before processing: may lose), at-least-once (commit after: may duplicate; make consumers idempotent), exactly-once (idempotent producer + transactions, within Kafka).</dd>
+</dl>
+<table class="compact keep">
+<thead><tr><th></th><th>Kafka</th><th>RabbitMQ</th></tr></thead>
+<tbody>
+<tr><td>Model</td><td>a log; consumers pull and track offsets</td><td>a broker pushes messages to queues; deleted once acknowledged</td></tr>
+<tr><td>Replay</td><td>yes, within retention</td><td>no</td></tr>
+<tr><td>Throughput</td><td>very high (millions/s), ordered per partition</td><td>high; flexible routing (exchanges: direct, topic, fanout)</td></tr>
+<tr><td>Use</td><td>event streaming, logs, analytics pipelines, event sourcing</td><td>task queues, request/reply, complex routing</td></tr>
+</tbody>
+</table>
+
+<h2>Docker</h2>
+<p>A <strong>container</strong> packages an application with its runtime and dependencies and runs it as an isolated process (Linux namespaces for isolation, cgroups for resource limits) that shares the host's kernel. Compared with a virtual machine, which runs a whole guest OS on a hypervisor, a container starts in seconds and uses far less memory. "It works on my machine" goes away because the image is the same everywhere.</p>
+<dl class="terms wide">
+<dt>Image</dt><dd>A read-only template built in <strong>layers</strong> from a <code>Dockerfile</code>; unchanged layers are cached and shared.</dd>
+<dt>Container</dt><dd>A running instance of an image, with a thin writable layer on top. Data written there is lost when the container is removed: use <strong>volumes</strong> for databases.</dd>
+<dt>Registry</dt><dd>Stores images: Docker Hub, AWS ECR, GitHub Container Registry.</dd>
+<dt>Commands</dt><dd><code>docker build -t booking:1.0 .</code>, <code>docker run -d -p 8080:8080 --name booking booking:1.0</code>, <code>docker ps</code>, <code>docker logs -f booking</code>, <code>docker exec -it booking sh</code>, <code>docker stop/rm</code>, <code>docker images</code>, <code>docker push</code>.</dd>
+<dt>Compose</dt><dd><code>docker-compose.yml</code> starts several containers together (app + MySQL + Kafka) on one network: <code>docker compose up -d</code>.</dd>
+</dl>
+<pre class="plain"># Multi-stage Dockerfile for a Spring Boot service
+# Stage 1: build with the full JDK and Maven
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /src
+COPY pom.xml .
+# Cached layer: re-runs only when pom.xml changes
+RUN mvn -q dependency:go-offline
+COPY src ./src
+RUN mvn -q package -DskipTests
+
+# Stage 2: small runtime image without build tools
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+COPY --from=build /src/target/*.jar app.jar
+EXPOSE 8080
+# Don't run as root
+USER 1000
+ENTRYPOINT ["java", "-jar", "app.jar"]</pre>
+
+<h2>Kubernetes basics</h2>
+<table class="compact keep">
+<tbody>
+<tr><td><strong>Pod</strong></td><td>the smallest unit: one or more containers sharing a network and storage; disposable</td></tr>
+<tr><td><strong>Deployment</strong></td><td>keeps N replicas of a pod running; rolling updates and rollbacks</td></tr>
+<tr><td><strong>Service</strong></td><td>a stable name and IP that load-balances across a deployment's pods (ClusterIP inside, NodePort / LoadBalancer outside); also built-in service discovery by DNS</td></tr>
+<tr><td><strong>Ingress</strong></td><td>HTTP routing from outside (host and path rules, TLS)</td></tr>
+<tr><td><strong>ConfigMap / Secret</strong></td><td>configuration and credentials injected as environment variables or files</td></tr>
+<tr><td><strong>Probes</strong></td><td>liveness (restart if dead), readiness (send traffic only when ready), startup; Spring Boot exposes them through Actuator</td></tr>
+<tr><td><strong>HPA</strong></td><td>Horizontal Pod Autoscaler: adds pods when CPU or a custom metric is high</td></tr>
+<tr><td><strong>Namespace, node</strong></td><td>a virtual cluster for isolation; a worker machine</td></tr>
+</tbody>
+</table>
+<p><strong>Deployment strategies:</strong> rolling update (replace pods gradually), blue-green (switch all traffic from the old environment to the new one; instant rollback), canary (send a small percentage of traffic to the new version first). <strong>CI/CD:</strong> on every push, build, test, scan, build the image, push it, deploy to staging, then to production (Jenkins, GitHub Actions, GitLab CI, Argo CD). <strong>Twelve-factor app</strong> highlights: config in the environment, stateless processes, backing services as attached resources, logs as event streams, dev and prod as similar as possible.</p>
+<div class="say"><p>"I split by business capability: each service owns its data and deploys on its own. Services register with Eureka and the front end calls a single API gateway that routes by path and load-balances. Calls between services get timeouts and a circuit breaker with a fallback. A booking that spans seats and payment is a saga: if payment fails, a compensating step releases the seat. Side effects like notifications go through events, so a slow email service can't slow down booking."</p></div>
+<p class="small muted">When you describe your own Train Ticketing project, claim only what it actually has (which services, Eureka or not, Feign or RestTemplate, any circuit breaker). Say "I'd add…" for the rest.</p>
+</section>
